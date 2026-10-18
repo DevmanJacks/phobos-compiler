@@ -185,7 +185,7 @@ AstNode *parse_var_decl(Parser *p)
     return NULL;
 }
 
-static AstNode *parse_declaration(Parser *p)
+static AstNode *parse_decl(Parser *p)
 {
     switch (curr_token(p)->kind)
     {
@@ -220,7 +220,7 @@ static void parse(Parser *p)
 
     while (curr_token(p)->kind != TOKEN_EOF)
     {
-        decl = parse_declaration(p);
+        decl = parse_decl(p);
         decl->next = p->source_file->decls;
         p->source_file->decls = decl;
     }
@@ -232,7 +232,7 @@ void parse_source_file(SourceFile *source_file)
 
     if (!p)
     {
-        perror("Unable to create parser.");
+        perror("parse_source_file(): Unable to create parser.");
         exit(EOUT_OF_MEMORY);
     }
 

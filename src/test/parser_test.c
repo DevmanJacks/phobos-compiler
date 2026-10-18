@@ -10,7 +10,9 @@
 // Helper functions
 static Parser *create_test_parser(char *src) {
     Scanner *s = create_test_scanner(src);
-    Parser *p = NULL;//create_parser_for_scanner(s);
+    Parser *p = malloc(sizeof(Parser));
+    p->scanner = s;
+    p->source_file = s->source_file;
 
     return p;
 }
@@ -41,13 +43,12 @@ static bool verify_node(char *fn, AstNode *node, char *expected_output) {
 
 static void test_create_parser() {
     char *src = "a := 1";
-    Scanner *s = create_test_scanner(src);
-    Parser *p = NULL;//create_parser_for_scanner(s);
+    Parser *p = create_test_parser(src);
 
-    if (p->scanner == s) {
+    if (p->scanner->source_file->code == (uint8_t *) src) {
         test_passed("create_parser()");
     } else {
-        test_failed("create_parser()", "Bad scanner");
+        test_failed("create_parser()", "Bad source.");
     }
 }
 
@@ -132,10 +133,10 @@ static void test_parse_var_decl() {
     for (int i = 0; i < num_tests; i++) {
         Parser *p = create_test_parser(src[i]);
     
-        // AstNode *node = parse(p);
+        AstNode *node = parse_decl(p);
     
-        // if (!verify_node("parse_var_decl()", node, node_strings[i]))
-        num_failed++;
+        if (!verify_node("parse_var_decl()", node, node_strings[i]))
+            num_failed++;
     }
 
     if (num_failed < 5)

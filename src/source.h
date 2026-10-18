@@ -37,6 +37,6 @@ typedef struct Source {
 // Public functions
 extern SourceFile *create_source_file(char *filename);
 
-extern void initialise_source();
-extern Source *add_source(uint8_t *code, size_t length);
+// extern void initialise_source();
+// extern Source *add_source(uint8_t *code, size_t length);
 extern void add_line(Source *source, Pos pos);

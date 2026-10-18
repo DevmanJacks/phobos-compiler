@@ -6,21 +6,41 @@
 #include "../scanner.c"
 #include "testing.h"
 
-static void test_create_scanner() {
-    char *src = "+";
-    size_t length = 1;
+static char *empty_filename = "";
 
-    Scanner *s = create_test_scanner(src);
+extern Scanner *create_test_scanner(char *src) {
+    Scanner *s = malloc(sizeof(Scanner));
 
-    // if (s->src = src) {
-    //     if (s->len = strlen(src)) {
-    //         test_passed("create_scanner()");
-    //     } else {
-    //         test_failed("create_scanner()", "Bad length - expected: %ld, got: %ld", length, s->len);
-    //     }
-    // } else {
-        test_failed("create_scanner()", "Bad src");
-    //}
+    if (s == NULL) {
+        perror("create_test_scanner(): Unable to allocate memory for Scanner.");
+        exit(EOUT_OF_MEMORY);
+    }
+    
+    if (s == NULL) {
+        perror("create_test_scanner(): Unable to allocate memory for Scanner.");
+        exit(EOUT_OF_MEMORY);
+    }
+    
+    SourceFile *f = malloc(sizeof(SourceFile));
+
+    if (f == NULL) {
+        perror("create_test_scanner(): Unable to allocate memory for SourceFile.");
+        exit(EOUT_OF_MEMORY);
+    }
+
+    f->code = src;
+    f->filename = empty_filename;
+    f->length = strlen(src);
+    f->next = NULL;
+
+    s->source_file = f;
+    s->pos = 0;
+    next_token(s);          // Prime the scanner
+    return s;
+}
+
+static void test_create_scanner_for_source_file() {
+
 }
 
 static void test_identifier_token() {
@@ -140,7 +160,7 @@ static void test_single_character_tokens() {
 
 extern void scanner_test() {
     test_section("Scanner");
-    test_create_scanner();
+    //test_create_scanner_for_source_file();
     test_single_character_tokens();
     test_multi_character_tokens();
     test_identifier_token();

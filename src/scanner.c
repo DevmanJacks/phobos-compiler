@@ -138,26 +138,6 @@ Token *next_token(Scanner *s) {
     exit(-10);
 }
 
-Scanner *create_test_scanner(char *src) {
-    Scanner *s = malloc(sizeof(Scanner));
-
-    if (!s) {
-        perror("Unable to create scanner.");
-        exit(EOUT_OF_MEMORY);
-    }
-
-    s->source_file = NULL;
-    s->current_token = 0;
-
-    // Initialise the keywords
-    token_initialise();
-    
-    // Prime the scanner
-    next_token(s);
-
-    return s;
-}
-
 Scanner *create_scanner_for_source_file(SourceFile *source_file) {
     Scanner *s = malloc(sizeof(Scanner));
     
