@@ -100,7 +100,8 @@ static void test_parse_identifier() {
         multiple_tests_passed("parse_identifier()", num_tests - num_failed);
 }
 
-static void test_parse_number() {
+static void test_parse_number()
+{
     char *src[] = { "0", "1", "256" };
     char *node_strings[] = { "{ \"node\": \"Numeric Literal\", \"start\": 0, \"len\": 1, \"value\": 0 }",
                              "{ \"node\": \"Numeric Literal\", \"start\": 0, \"len\": 1, \"value\": 1 }",
@@ -120,6 +121,27 @@ static void test_parse_number() {
 
     if (num_failed < 5)
         multiple_tests_passed("parse_number()", num_tests - num_failed);
+}
+
+static void test_parse_selector_expr()
+{
+    char *src[] = { "a.b" };
+    char *node_strings[] = { "{ \"node\": \"Selector Expr\", \"start\": 0, \"len\": 3, \"left\": { \"node\": \"Identifier\", \"start\": 0, \"len\": 1, \"name\": \"a\" }, \"dot\": { \"Token\": \"DOT\", \"start\": 1, \"len\": 1 }, \"ident\": { \"Token\": \"IDENTIFIER\", \"start\": 2, \"len\": 1, \"identifier\": \"b\" }}" };
+
+    int num_tests = sizeof(src) / sizeof(char *);
+    int num_failed = 0;
+
+    for (int i = 0; i < num_tests; i++) {
+        Parser *p = create_test_parser(src[i]);
+    
+        AstNode *node = parse_expr(p);
+    
+        if (!verify_node("test_parse_selector_expr()", node, node_strings[i]))
+            num_failed++;
+    }
+
+    if (num_failed < 5)
+        multiple_tests_passed("test_parse_selector_expr()", num_tests - num_failed);
 }
 
 static void test_parse_var_decl() {
@@ -151,6 +173,7 @@ extern void parser_test() {
     test_parse_identifier();
     test_parse_number();
     test_parse_binary_expr();
+    test_parse_selector_expr();
 
     test_section("Parser - Declarations");
     test_parse_var_decl();

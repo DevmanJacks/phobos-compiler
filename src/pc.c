@@ -30,6 +30,7 @@ void main(int argc, char **argv) {
 
     // Command line parameters
     bool scan_only = false;
+    bool parse_only = false;
     char *filename = NULL;
 
     for (int i = 1; i < argc; i++) {
@@ -38,6 +39,8 @@ void main(int argc, char **argv) {
         if (*arg == '-') {
             if (strcmp(arg, "-scanonly") == 0)
                 scan_only = true;
+            else if (strcmp(arg, "-parseonly") == 0)
+                parse_only = true;
             else
                 display_usage();
         } else if (!filename)
