@@ -56,6 +56,7 @@ extern SourceFile *create_source_file(char *filename) {
         fatal_error(filename);
 
     SourceFile *source_file = malloc(sizeof(SourceFile));
+    source_file->decls = NULL;
 
     if (!source_file)
         fatal_error("Unable to allocate memory for source file.");

@@ -72,7 +72,7 @@ static void test_parse_binary_expr() {
             num_failed++;
     }
 
-    if (num_failed < 5)
+    if (num_tests - num_failed > 0)
         multiple_tests_passed("parse_binary_expr()", num_tests - num_failed);
 }
 
@@ -96,7 +96,7 @@ static void test_parse_identifier() {
             num_failed++;
     }
 
-    if (num_failed < 5)
+    if (num_tests - num_failed > 0)
         multiple_tests_passed("parse_identifier()", num_tests - num_failed);
 }
 
@@ -119,7 +119,7 @@ static void test_parse_number()
             num_failed++;
     }
 
-    if (num_failed < 5)
+    if (num_tests - num_failed > 0)
         multiple_tests_passed("parse_number()", num_tests - num_failed);
 }
 
@@ -136,12 +136,33 @@ static void test_parse_selector_expr()
     
         AstNode *node = parse_expr(p);
     
-        if (!verify_node("test_parse_selector_expr()", node, node_strings[i]))
+        if (!verify_node("parse_selector_expr()", node, node_strings[i]))
             num_failed++;
     }
 
-    if (num_failed < 5)
-        multiple_tests_passed("test_parse_selector_expr()", num_tests - num_failed);
+    if (num_tests - num_failed > 0)
+        multiple_tests_passed("parse_selector_expr()", num_tests - num_failed);
+}
+
+static void test_parse_func_decl()
+{
+    char *src[] = { "func Test() { }"};
+    char *node_strings[] = { "{ \"node\": \"Function Declaration\", \"start\": 0, \"len\": 15, \"name\": { \"node\": \"Identifier\", \"start\": 5, \"len\": 4, \"name\": \"Test\" }, \"params\": <None>, \"return_type\": <None>, \"statements\": { \"node\": \"Block Statement\", \"start\": 12, \"len\": 3, \"lbrace\": { \"Token\": \"LBRACE\", \"start\": 12, \"len\": 1 }, \"statements\": <None>, \"rbrace\": { \"Token\": \"RBRACE\", \"start\": 14, \"len\": 1 }}}" };
+
+    int num_tests = sizeof(src) / sizeof(char *);
+    int num_failed = 0;
+
+    for (int i = 0; i < num_tests; i++) {
+        Parser *p = create_test_parser(src[i]);
+    
+        AstNode *node = parse_decl(p);
+    
+        if (!verify_node("parse_func_decl()", node, node_strings[i]))
+            num_failed++;
+    }
+
+    if (num_tests - num_failed > 0)
+        multiple_tests_passed("parse_func_decl()", num_tests - num_failed);
 }
 
 static void test_parse_var_decl() {
@@ -161,7 +182,7 @@ static void test_parse_var_decl() {
             num_failed++;
     }
 
-    if (num_failed < 5)
+    if (num_tests - num_failed > 0)
         multiple_tests_passed("parse_var_decl()", num_tests - num_failed);
 }
 
@@ -176,5 +197,6 @@ extern void parser_test() {
     test_parse_selector_expr();
 
     test_section("Parser - Declarations");
+    test_parse_func_decl();
     test_parse_var_decl();
 }

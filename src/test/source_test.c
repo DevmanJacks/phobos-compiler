@@ -27,7 +27,7 @@
 
 static void test_create_source_file() {
     char *filename = "test.p";
-    size_t length = 451;         // This needs to be kep in sync with the length of test.p
+    size_t length = 62;         // This needs to be kep in sync with the length of test.p
 
     SourceFile *source_file = create_source_file(filename);
 

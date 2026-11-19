@@ -57,5 +57,12 @@ void main(int argc, char **argv) {
         source_file->next = source_files;
         source_files = source_file;
         parse_source_file(source_file);
+
+        if (parse_only) {
+            for (AstNode *node = source_file->decls; node != NULL; node = node->next) {
+                print_astnode(stderr, node);
+                fprintf(stderr, "\n");
+            }
+        }
     }
 }

@@ -9,6 +9,9 @@
 char *astnode_type_string(AstNodeType type) {
     switch (type) {
         case ASTNODE_BINARY_EXPR: return "Binary Expr";
+        case ASTNODE_BLOCK_STMT: return "Block Statement";
+        case ASTNODE_FUNC_DECL: return "Function Declaration";
+        case ASTNODE_FUNC_PARAM: return "Function Parameter";
         case ASTNODE_IDENTIFIER: return "Identifier";
         case ASTNODE_NUMERIC_LITERAL: return "Numeric Literal";
         case ASTNODE_SELECTOR_EXPR: return "Selector Expr";
@@ -22,6 +25,15 @@ int astnode_start(AstNode *node) {
     switch (node->type) {
         case ASTNODE_BINARY_EXPR:
             return 0;
+
+        case ASTNODE_BLOCK_STMT:
+            return node->block_stmt.lbrace->start;
+
+        case ASTNODE_FUNC_DECL:
+            return node->func_decl.func->start;
+        
+        case ASTNODE_FUNC_PARAM:
+            return node->func_param.name->start;
 
         case ASTNODE_SELECTOR_EXPR:
             return astnode_start(node->selector_expr.left);
@@ -41,6 +53,12 @@ int astnode_len(AstNode *node) {
                 node = node->binary_expr.right;
 
             return astnode_start(node->binary_expr.right) + astnode_len(node->binary_expr.right);
+
+        case ASTNODE_BLOCK_STMT:
+            return node->block_stmt.rbrace->start - node->block_stmt.lbrace->start + node->block_stmt.rbrace->len;
+
+        case ASTNODE_FUNC_DECL:
+            return node->func_decl.statements->block_stmt.rbrace->start - node->func_decl.func->start + node->func_decl.statements->block_stmt.rbrace->len;
 
         case ASTNODE_SELECTOR_EXPR:
             return node->selector_expr.ident->start + node->selector_expr.ident->len;
@@ -65,6 +83,59 @@ static AstNode *create_astnode(AstNodeType type) {
     }
 
     node->type = type;
+    return node;
+}
+
+extern AstNode *create_block_stmt_astnode(Token *lbrace, AstNode *statements, Token *rbrace)
+{
+    AstNode *node = create_astnode(ASTNODE_BLOCK_STMT);
+    node->block_stmt.lbrace = lbrace;
+    node->block_stmt.statements = statements;
+    node->block_stmt.rbrace = rbrace;
+    return node;
+}
+
+AstNode *create_const_decl_astnode(Token *const_keyword, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
+    AstNode *node = create_astnode(ASTNODE_VAR_DECL);
+    node->const_decl.const_keyword = const_keyword;
+    node->const_decl.ident = ident;
+    node->const_decl.declared_type = declared_type;
+    node->const_decl.init_expr = init_expr;
+    return node;
+}
+
+AstNode *create_func_decl_astnode(Token *func, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements)
+{
+    AstNode *node = create_astnode(ASTNODE_FUNC_DECL);
+    node->func_decl.func = func;
+    node->func_decl.name = name;
+    node->func_decl.parameters = parameters;
+    node->func_decl.return_type = return_type;
+    node->func_decl.statements = statements;
+    return node;
+}
+
+AstNode *create_func_param_astnode(Token *name, AstNode *type)
+{
+    AstNode *node = create_astnode(ASTNODE_FUNC_PARAM);
+    node->func_param.name = name;
+    node->func_param.type = type;
+    return node;
+}
+
+AstNode *create_struct_decl_astnode(Token *struct_keyword, AstNode *name, AstNode *fields)
+{
+    
+    AstNode *node = create_astnode(ASTNODE_STRUCT_DECL);
+    return node;
+}
+
+AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
+    AstNode *node = create_astnode(ASTNODE_VAR_DECL);
+    node->var_decl.var = var;
+    node->var_decl.ident = ident;
+    node->var_decl.declared_type = declared_type;
+    node->var_decl.init_expr = init_expr;
     return node;
 }
 
@@ -99,23 +170,20 @@ extern AstNode *create_selector_expr_astnode(AstNode *left, Token *dot, Token *i
     return node;
 }
 
-// Declarations
+// Statements
 
-AstNode *create_const_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
-    AstNode *node = create_astnode(ASTNODE_VAR_DECL);
-    node->const_decl.var = var;
-    node->const_decl.ident = ident;
-    node->const_decl.declared_type = declared_type;
-    node->const_decl.init_expr = init_expr;
+AstNode *create_defer_stmt_astnode()
+{
+    AstNode *node = create_astnode(ASTNODE_DEFER_STMT);
     return node;
 }
 
-AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
-    AstNode *node = create_astnode(ASTNODE_VAR_DECL);
-    node->var_decl.var = var;
-    node->var_decl.ident = ident;
-    node->var_decl.declared_type = declared_type;
-    node->var_decl.init_expr = init_expr;
+AstNode *craete_block_stmt_astnode(Token *lbrace, AstNode *statements, Token *rbrace)
+{
+    AstNode *node = create_astnode(ASTNODE_BLOCK_STMT);
+    node->block_stmt.lbrace = lbrace;
+    node->block_stmt.statements = statements;
+    node->block_stmt.rbrace = rbrace;
     return node;
 }
 
@@ -130,6 +198,45 @@ void print_astnode(FILE *file, AstNode *node) {
             print_token(file, node->binary_expr.op);
             fprintf(file, ", \"right\": ");
             print_astnode(file, node->binary_expr.right);
+            break;
+
+        case ASTNODE_BLOCK_STMT:
+            fprintf(file, ", \"lbrace\": ");
+            print_token(file, node->block_stmt.lbrace);
+            fprintf(file, ", \"statements\": ");
+
+            if (node->block_stmt.statements)
+                print_astnode(file, node->block_stmt.statements);
+            else
+                fprintf(file, "<None>");
+
+            fprintf(file, ", \"rbrace\": ");
+            print_token(file, node->block_stmt.rbrace);
+            break;
+
+        case ASTNODE_FUNC_DECL:
+            fprintf(file, ", \"name\": ");
+            print_astnode(file, node->func_decl.name);
+            fprintf(file, ", \"params\": ");
+
+            if (node->func_decl.parameters)
+                print_astnode(file, node->func_decl.parameters);
+            else
+                fprintf(file, "<None>");
+
+            fprintf(file, ", \"return_type\": ");
+
+            if (node->func_decl.return_type)
+                print_astnode(file, node->func_decl.return_type);
+            else
+                fprintf(file, "<None>");
+
+            fprintf(file, ", \"statements\": ");
+
+            if (node->func_decl.statements)
+                print_astnode(file, node->func_decl.statements);
+            else
+                fprintf(file, "<None>");
             break;
 
         case ASTNODE_IDENTIFIER:
@@ -152,6 +259,11 @@ void print_astnode(FILE *file, AstNode *node) {
         case ASTNODE_VAR_DECL:
             fprintf(file, ", \"ident\": ");
             print_astnode(file, node->var_decl.ident);
+
+            if (node->var_decl.declared_type) {
+                fprintf(file, ", \"declared_type\": ");
+                print_astnode(file, node->var_decl.declared_type);
+            }
 
             if (node->var_decl.init_expr) {
                 fprintf(file, ", \"init_expr\": ");

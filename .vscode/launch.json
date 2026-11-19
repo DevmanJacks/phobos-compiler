@@ -29,11 +29,11 @@
             ]
         },
         {
-            "name": "(Run pc",
+            "name": "Run pc",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/pc",
-            "args": ["-scanonly", "test.p"],
+            "args": ["-parseonly", "test.p"],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [],
