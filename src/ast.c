@@ -14,7 +14,10 @@ char *astnode_type_string(AstNodeType type) {
         case ASTNODE_FUNC_PARAM: return "Function Parameter";
         case ASTNODE_IDENTIFIER: return "Identifier";
         case ASTNODE_NUMERIC_LITERAL: return "Numeric Literal";
+        case ASTNODE_PTR_TYPE: return "Pointer";
         case ASTNODE_SELECTOR_EXPR: return "Selector Expr";
+        case ASTNODE_STRUCT_DECL: return "Struct Declaration";
+        case ASTNODE_STRUCT_FIELD: return "Struct Field";
         case ASTNODE_VAR_DECL: return "Variable Declaration";
 
         default: return "UNKNOWN";
@@ -24,7 +27,7 @@ char *astnode_type_string(AstNodeType type) {
 int astnode_start(AstNode *node) {
     switch (node->type) {
         case ASTNODE_BINARY_EXPR:
-            return 0;
+            return astnode_start(node->binary_expr.left);
 
         case ASTNODE_BLOCK_STMT:
             return node->block_stmt.lbrace->start;
@@ -35,8 +38,17 @@ int astnode_start(AstNode *node) {
         case ASTNODE_FUNC_PARAM:
             return node->func_param.name->start;
 
+        case ASTNODE_PTR_TYPE:
+            return node->ptr_type.ptr->start;
+
         case ASTNODE_SELECTOR_EXPR:
             return astnode_start(node->selector_expr.left);
+
+        case ASTNODE_STRUCT_DECL:
+            return node->struct_decl.struct_keyword->start;
+
+        case ASTNODE_STRUCT_FIELD:
+            return node->struct_field.name->start;
 
         case ASTNODE_VAR_DECL:
             return node->var_decl.var->start;
@@ -49,10 +61,7 @@ int astnode_start(AstNode *node) {
 int astnode_len(AstNode *node) {
     switch (node->type) {
         case ASTNODE_BINARY_EXPR:        
-            while (node->binary_expr.right->type == ASTNODE_BINARY_EXPR)
-                node = node->binary_expr.right;
-
-            return astnode_start(node->binary_expr.right) + astnode_len(node->binary_expr.right);
+            return astnode_start(node->binary_expr.right) - astnode_start(node->binary_expr.left) + astnode_len(node->binary_expr.right);
 
         case ASTNODE_BLOCK_STMT:
             return node->block_stmt.rbrace->start - node->block_stmt.lbrace->start + node->block_stmt.rbrace->len;
@@ -60,8 +69,17 @@ int astnode_len(AstNode *node) {
         case ASTNODE_FUNC_DECL:
             return node->func_decl.statements->block_stmt.rbrace->start - node->func_decl.func_keyword->start + node->func_decl.statements->block_stmt.rbrace->len;
 
+        case ASTNODE_PTR_TYPE:
+            return astnode_start(node->ptr_type.base_type) - node->ptr_type.ptr->start + astnode_len(node->ptr_type.base_type);
+
         case ASTNODE_SELECTOR_EXPR:
             return node->selector_expr.ident->start + node->selector_expr.ident->len;
+
+        case ASTNODE_STRUCT_DECL:
+            return node->struct_decl.rbrace->start - node->struct_decl.struct_keyword->start + node->struct_decl.rbrace->len;
+
+        case ASTNODE_STRUCT_FIELD:
+            return astnode_start(node->struct_field.type) - node->struct_field.name->start + astnode_len(node->struct_field.type);
 
         case ASTNODE_VAR_DECL:
             if (node->var_decl.init_expr)
@@ -123,7 +141,7 @@ AstNode *create_func_param_astnode(Token *name, AstNode *type)
     return node;
 }
 
-AstNode *create_struct_decl_astnode(Token *struct_keyword, AstNode *name, AstNode *fields, Token *rbrace)
+extern AstNode *create_struct_decl_astnode(Token *struct_keyword, Token *name, AstNode *fields, Token *rbrace)
 {
     AstNode *node = create_astnode(ASTNODE_STRUCT_DECL);
     node->struct_decl.struct_keyword = struct_keyword;
@@ -141,7 +159,16 @@ extern AstNode *create_struct_field_astnode(Token *name, AstNode *type)
     return node;
 }
 
-AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
+extern AstNode *create_ptr_type_astnode(Token *ptr, AstNode *base_type)
+{
+    AstNode *node = create_astnode(ASTNODE_PTR_TYPE);
+    node->ptr_type.ptr = ptr;
+    node->ptr_type.base_type = base_type;
+    return node;
+}
+
+extern AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr)
+{
     AstNode *node = create_astnode(ASTNODE_VAR_DECL);
     node->var_decl.var = var;
     node->var_decl.ident = ident;
@@ -258,6 +285,11 @@ void print_astnode(FILE *file, AstNode *node) {
             fprintf(file, ", \"value\": %d ", node->token->integer_literal);
             break;
 
+        case ASTNODE_PTR_TYPE:
+            fprintf(file, ", \"base type\": ");
+            print_astnode(file, node->ptr_type.base_type);
+            break;
+
         case ASTNODE_SELECTOR_EXPR:
             fprintf(file, ", \"left\": ");
             print_astnode(file, node->selector_expr.left);
@@ -266,7 +298,30 @@ void print_astnode(FILE *file, AstNode *node) {
             fprintf(file, ", \"ident\": ");
             print_token(file, node->selector_expr.ident);
             break;
+        
+        case ASTNODE_STRUCT_DECL:
+            fprintf(file, ", \"name\": ");
+            print_token(file, node->struct_decl.name);
+            fprintf(file, ", \"fields\": [");
 
+            for (AstNode *field = node->struct_decl.fields; field; field = field->next)
+            {
+                if (field != node->struct_decl.fields)
+                    fprintf(file, ", ");
+
+                print_astnode(file, field);
+            }
+
+            fprintf(file, "]");
+            break;
+
+        case ASTNODE_STRUCT_FIELD:
+            fprintf(file, ", \"name\": ");
+            print_token(file, node->struct_field.name);
+            fprintf(file, ", \"type\": ");
+            print_astnode(file, node->struct_field.type);
+            break;
+            
         case ASTNODE_VAR_DECL:
             fprintf(file, ", \"ident\": ");
             print_astnode(file, node->var_decl.ident);

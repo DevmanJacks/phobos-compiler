@@ -88,8 +88,9 @@ static void test_keyword_tokens() {
 }
 
 static void test_multi_character_tokens() {
-    char *src = ":= += -= *= /= >= <=";
-    int token_type[] = {TOKEN_DECLARE_ASSIGN, TOKEN_ADD_ASSIGN, TOKEN_SUB_ASSIGN, TOKEN_MUL_ASSIGN, TOKEN_DIV_ASSIGN, TOKEN_GE, TOKEN_LE};
+    char *src = ":= += -= *= /= >= <= != ->";
+    int token_type[] = { TOKEN_DECLARE_ASSIGN, TOKEN_ADD_ASSIGN, TOKEN_SUB_ASSIGN, TOKEN_MUL_ASSIGN, TOKEN_DIV_ASSIGN, TOKEN_GE, TOKEN_LE, TOKEN_NOT_EQ,
+                         TOKEN_FUNC_RETURN };
                         
     int num_tokens = sizeof(token_type) / sizeof(int);
 
@@ -136,9 +137,9 @@ static void test_number_tokens() {
 }
 
 static void test_single_character_tokens() {
-    char *src = "{}[]():+-*/ =";
-    int token_type[] = {TOKEN_LBRACE, TOKEN_RBRACE, TOKEN_LBRACKET, TOKEN_RBRACKET, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_COLON, TOKEN_ADD, TOKEN_SUB, TOKEN_MUL, 
-                        TOKEN_DIV, TOKEN_ASSIGN};
+    char *src = "{}[](),.^:+-*/ =";
+    int token_type[] = {TOKEN_LBRACE, TOKEN_RBRACE, TOKEN_LBRACKET, TOKEN_RBRACKET, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_COMMA, TOKEN_DOT, TOKEN_PTR,
+                        TOKEN_COLON, TOKEN_ADD, TOKEN_SUB, TOKEN_MUL, TOKEN_DIV, TOKEN_ASSIGN};
                         
     int num_tokens = sizeof(token_type) / sizeof(int);
 

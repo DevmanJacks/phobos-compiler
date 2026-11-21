@@ -88,6 +88,7 @@ extern char *token_kind_string(TokenKind kind) {
         case TOKEN_DOT: return "DOT";
         case TOKEN_NOT: return "NOT";
         case TOKEN_FUNC_RETURN: return "FUNC_RETURN";
+        case TOKEN_PTR: return "PTR";
         
         // Assignment
         case TOKEN_ASSIGN: return "ASSIGN";

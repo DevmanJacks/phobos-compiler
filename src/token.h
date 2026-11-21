@@ -34,6 +34,7 @@ typedef enum {
 	TOKEN_DOT,
 	TOKEN_NOT,
 	TOKEN_FUNC_RETURN,
+	TOKEN_PTR,
 
     // Multiplication precedence
 	TOKEN_BINARY_OP_START,

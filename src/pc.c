@@ -19,7 +19,7 @@ static void fatal_error(char *msg) {
 }
 
 static void display_usage() {
-    fprintf(stderr, "Usage: pc [-scanonly] <input file>\n");
+    fprintf(stderr, "Usage: pc [-scanonly | -parseonly] <input file>\n");
 }
 
 void main(int argc, char **argv) {

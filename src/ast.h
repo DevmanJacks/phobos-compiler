@@ -11,6 +11,7 @@ typedef enum {
 
     /* Declarations */
     ASTNODE_FUNC_DECL,
+    ASTNODE_FUNC_PARAM,
     ASTNODE_STRUCT_DECL,
     ASTNODE_STRUCT_FIELD,
     ASTNODE_VAR_DECL,
@@ -21,8 +22,8 @@ typedef enum {
     ASTNODE_IF_STMT,
     ASTNODE_RETURN_STMT,
 
-    /* General */
-    ASTNODE_FUNC_PARAM
+    /* Types */
+    ASTNODE_PTR_TYPE
 } AstNodeType;
 
 typedef struct ast_node {
@@ -56,13 +57,17 @@ typedef struct ast_node {
             struct ast_node *type;
         } func_param;
         struct {
+            Token *ptr;
+            struct ast_node *base_type;
+        } ptr_type;
+        struct {
             struct ast_node *left;  // Can be a simple ASTNODE_IDENTIFIER or another ASTNODE_SELECTOR_EXPR
             Token *dot;
             Token *ident;
         } selector_expr;
         struct {
             Token *struct_keyword;
-            struct ast_node *name;
+            Token *name;
             struct ast_node *fields;
             Token *rbrace;
         } struct_decl;
@@ -97,6 +102,9 @@ extern AstNode *create_selector_expr_astnode(AstNode *left, Token *dot, Token *i
 // Declarations
 extern AstNode *create_const_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
 extern AstNode *create_func_decl_astnode(Token *func, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements);
+extern AstNode *create_func_param_astnode(Token *name, AstNode *type);
+extern AstNode *create_struct_decl_astnode(Token *struct_keyword, Token *name, AstNode *fields, Token *rbrace);
+extern AstNode *create_struct_field_astnode(Token *name, AstNode *type);
 extern AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
 
 // Statements
@@ -104,8 +112,6 @@ extern AstNode *create_block_stmt_astnode(Token *lbrace, AstNode *statements, To
 extern AstNode *create_defer_stmt_astnode();
 
 // Types
-
-// General
-extern AstNode *create_func_param_astnode(Token *name, AstNode *type);
+extern AstNode *create_ptr_type_astnode(Token *ptr, AstNode *base_type);
 
 extern void print_astnode(FILE *file, AstNode *node);
