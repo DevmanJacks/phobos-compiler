@@ -12,6 +12,7 @@ typedef enum {
     /* Declarations */
     ASTNODE_FUNC_DECL,
     ASTNODE_STRUCT_DECL,
+    ASTNODE_STRUCT_FIELD,
     ASTNODE_VAR_DECL,
 
     /* Statements */
@@ -44,7 +45,7 @@ typedef struct ast_node {
             struct ast_node *init_expr;
         } const_decl;
         struct {
-            Token *func;
+            Token *func_keyword;
             struct ast_node *name;
             struct ast_node *parameters;
             struct ast_node *return_type;
@@ -63,7 +64,13 @@ typedef struct ast_node {
             Token *struct_keyword;
             struct ast_node *name;
             struct ast_node *fields;
+            Token *rbrace;
         } struct_decl;
+        struct
+        {
+            Token *name;
+            struct ast_node *type;
+        } struct_field;
         Token *token;
         struct {
             Token *var;

@@ -29,10 +29,13 @@ typedef enum error_num
     ERR_EXPECTED_IDENT,
     ERR_EXPECTED_IDENT_OR_RPAREN,
     ERR_EXPECTED_LPAREN,
+    ERR_EXPECTED_LBRACE,
     ERR_EXPECTED_OPERAND,
     ERR_EXPECTED_RBRACE,
     ERR_EXPECTED_RPAREN,
     ERR_EXPECTED_STATEMENT,
+    ERR_EXPECTED_STRUCT,
+    ERR_EXPECTED_STRUCT_NAME,
     ERR_EXPECTED_TYPE,
     ERR_EXPECTED_VAR
 } ErrorNum;
@@ -46,15 +49,18 @@ typedef struct error_def
 static ErrorDef error_defs[] = {
     [ERR_EXPECTED_COLON] = { "Expected ':'.", 0 },
     [ERR_EXPECTED_COMMA_OR_RPAREN] = { "Expected ',' or ')'", 0 },
-    [ERR_EXPECTED_DECL] = { "Expected 'func', 'interface' or 'var'.", 0 },
+    [ERR_EXPECTED_DECL] = { "Expected 'func', 'struct' or 'var'.", 0 },
     [ERR_EXPECTED_FUNC] = { "Expected 'func'.", 0 },
     [ERR_EXPECTED_IDENT] = { "Expected identifier.", 0 },
     [ERR_EXPECTED_IDENT_OR_RPAREN] = { "Expected identifier or ')'.", 0 },
+    [ERR_EXPECTED_LBRACE] = { "Expected '{'", 0 },
     [ERR_EXPECTED_LPAREN] = { "Expected '('", 0 },
     [ERR_EXPECTED_OPERAND] = { "Expected identifier or integer literal.", 0 },
     [ERR_EXPECTED_RBRACE] = { "Expected '}'.", 0 },
     [ERR_EXPECTED_RPAREN] = { "Expected ')'.", 0 },
     [ERR_EXPECTED_STATEMENT] = { "Expected '{'.}", 0 },
+    [ERR_EXPECTED_STRUCT] = { "Expected 'struct'.", 0 },
+    [ERR_EXPECTED_STRUCT_NAME] = { "Expected struct name.", 0 },
     [ERR_EXPECTED_TYPE] = { "Expected identifier.", 0 },
     [ERR_EXPECTED_VAR] = { "Expected 'var'.", 0 } };
 
@@ -414,6 +420,72 @@ static AstNode *parse_func_params(Parser *p)
     }
 }
 
+static AstNode *parse_struct_declaration(Parser *p)
+{
+    Token* struct_token;
+
+    if (!expect_token(p, TOKEN_STRUCT, &struct_token))
+    {
+        // This should never happen
+        syntax_error_token(ERR_EXPECTED_STRUCT, struct_token);
+    }
+
+    Token *name;
+
+    if (expect_token(p, TOKEN_IDENTIFIER, &name))
+    {
+        if (!expect_token(p, TOKEN_LBRACE, NULL))
+        {
+            AstNode *fields = NULL;
+            AstNode *last = NULL;
+
+            while (current_token_is_kind(p, TOKEN_IDENTIFIER))
+            {
+                Token *name = curr_token(p);
+                next_token(p->scanner);
+
+                if (expect_token(p, TOKEN_COLON, NULL))
+                {
+                    AstNode *type = parse_type(p);
+                    AstNode *field = create_struct_field_astnode(name, type);
+
+                    if (fields)
+                        last->next = field;
+                    else
+                        fields = field;
+
+                    last = field;
+                }
+                else
+                {
+                    syntax_error(ERR_EXPECTED_COLON, curr_token(p));
+                }
+            }
+
+            Token *rbrace = NULL;
+
+            if (expect_token(p, TOKEN_RBRACE, &rbrace))
+            {
+                return create_struct_decl_astnode(struct_token, name, fields, rbrace);
+            }
+            else
+            {
+                syntax_error(ERR_EXPECTED_RBRACE, curr_token(p));
+            }
+        }
+        else
+        {
+            syntax_error(ERR_EXPECTED_LBRACE, curr_token(p));
+        }
+    }
+    else
+    {
+        syntax_error(ERR_EXPECTED_STRUCT_NAME, curr_token(p));
+    }
+
+    return NULL;
+}
+
 static AstNode *parse_var_decl(Parser* p)
 {
     Token* var;
@@ -456,11 +528,11 @@ static AstNode *parse_var_decl(Parser* p)
 
 static AstNode *parse_decl(Parser* p)
 {
-    if (!current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_VAR))
+    if (!current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_STRUCT) && !current_token_is_kind(p, TOKEN_VAR))
     {
         syntax_error_token(ERR_EXPECTED_DECL, curr_token(p));
 
-        while (current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_VAR))
+        while (current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_STRUCT) && !current_token_is_kind(p, TOKEN_VAR))
             next_token(p->scanner);
     }
 
@@ -468,6 +540,9 @@ static AstNode *parse_decl(Parser* p)
     {
         case TOKEN_FUNC:
             return parse_func_decl(p);
+
+        case TOKEN_STRUCT:
+            return parse_struct_decl(p);
 
         case TOKEN_VAR:
             return parse_var_decl(p);

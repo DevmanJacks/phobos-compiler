@@ -30,7 +30,7 @@ int astnode_start(AstNode *node) {
             return node->block_stmt.lbrace->start;
 
         case ASTNODE_FUNC_DECL:
-            return node->func_decl.func->start;
+            return node->func_decl.func_keyword->start;
         
         case ASTNODE_FUNC_PARAM:
             return node->func_param.name->start;
@@ -58,7 +58,7 @@ int astnode_len(AstNode *node) {
             return node->block_stmt.rbrace->start - node->block_stmt.lbrace->start + node->block_stmt.rbrace->len;
 
         case ASTNODE_FUNC_DECL:
-            return node->func_decl.statements->block_stmt.rbrace->start - node->func_decl.func->start + node->func_decl.statements->block_stmt.rbrace->len;
+            return node->func_decl.statements->block_stmt.rbrace->start - node->func_decl.func_keyword->start + node->func_decl.statements->block_stmt.rbrace->len;
 
         case ASTNODE_SELECTOR_EXPR:
             return node->selector_expr.ident->start + node->selector_expr.ident->len;
@@ -104,10 +104,10 @@ AstNode *create_const_decl_astnode(Token *const_keyword, AstNode *ident, AstNode
     return node;
 }
 
-AstNode *create_func_decl_astnode(Token *func, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements)
+AstNode *create_func_decl_astnode(Token *func_keyword, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements)
 {
     AstNode *node = create_astnode(ASTNODE_FUNC_DECL);
-    node->func_decl.func = func;
+    node->func_decl.func_keyword = func_keyword;
     node->func_decl.name = name;
     node->func_decl.parameters = parameters;
     node->func_decl.return_type = return_type;
@@ -123,10 +123,21 @@ AstNode *create_func_param_astnode(Token *name, AstNode *type)
     return node;
 }
 
-AstNode *create_struct_decl_astnode(Token *struct_keyword, AstNode *name, AstNode *fields)
+AstNode *create_struct_decl_astnode(Token *struct_keyword, AstNode *name, AstNode *fields, Token *rbrace)
 {
-    
     AstNode *node = create_astnode(ASTNODE_STRUCT_DECL);
+    node->struct_decl.struct_keyword = struct_keyword;
+    node->struct_decl.name = name;
+    node->struct_decl.fields = fields;
+    node->struct_decl.rbrace = rbrace;
+    return node;
+}
+
+extern AstNode *create_struct_field_astnode(Token *name, AstNode *type)
+{
+    AstNode *node = create_astnode(ASTNODE_STRUCT_FIELD);
+    node->struct_field.name = name;
+    node->struct_field.type = type;
     return node;
 }
 
