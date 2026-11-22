@@ -1,7 +1,18 @@
-var a: Int32 = 5
-var b: Byte
-var c = 42
-var d
 
-func test()
-{ }
+interface AstNode
+{
+    Start() -> Int32
+    Length() -> Int32
+}
+
+struct BinaryExpression
+{
+    Left:  Expression
+    Op:    Token
+    Right: Expression
+}
+
+func BinaryExpression.Start() -> Int32
+{
+    return Left.Start()
+}

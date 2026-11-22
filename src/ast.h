@@ -1,8 +1,12 @@
 #pragma once
 
+#include <stdint.h>
+#include "error.h"
 #include "token.h"
 
 typedef enum {
+    ASTNODE_ERROR,
+
     /* Expressions */
     ASTNODE_BINARY_EXPR,
     ASTNODE_IDENTIFIER,
@@ -10,6 +14,7 @@ typedef enum {
     ASTNODE_SELECTOR_EXPR,
 
     /* Declarations */
+    ASTNODE_CONST_DECL,
     ASTNODE_FUNC_DECL,
     ASTNODE_FUNC_PARAM,
     ASTNODE_STRUCT_DECL,
@@ -28,6 +33,9 @@ typedef enum {
 
 typedef struct ast_node {
     AstNodeType type;
+    uint32_t start;
+    uint32_t end;
+
     union {
         struct {
             struct ast_node *left;
@@ -45,6 +53,10 @@ typedef struct ast_node {
             struct ast_node *declared_type;
             struct ast_node *init_expr;
         } const_decl;
+        struct {
+            ErrorCode code;
+            Token *token;
+        } error;
         struct {
             Token *func_keyword;
             struct ast_node *name;
@@ -90,8 +102,8 @@ typedef struct ast_node {
 } AstNode;
 
 // Public functions
-extern int astnode_len(AstNode *node);
-extern int astnode_start(AstNode *node);
+extern uint32_t astnode_len(AstNode *node);
+extern uint32_t astnode_start(AstNode *node);
 
 // Expressions
 extern AstNode *create_binary_expr_astnode(AstNode *left, Token *op, AstNode *right);

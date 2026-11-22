@@ -2,45 +2,20 @@
  * scanner_test.c
  */
 
+#include <string.h>
 #include "scanner_test.h"
 #include "../scanner.c"
 #include "testing.h"
 
-static char *empty_filename = "";
+static Scanner *create_test_scanner(char *src)
+{
+    DiagnosticBag diag;
+    diag_init(&diag);
 
-extern Scanner *create_test_scanner(char *src) {
-    Scanner *s = malloc(sizeof(Scanner));
+    SourceFile *source_file = create_source_file_from_string(src);
+    Scanner *s = create_scanner(source_file, &diag);
 
-    if (s == NULL) {
-        perror("create_test_scanner(): Unable to allocate memory for Scanner.");
-        exit(EOUT_OF_MEMORY);
-    }
-    
-    if (s == NULL) {
-        perror("create_test_scanner(): Unable to allocate memory for Scanner.");
-        exit(EOUT_OF_MEMORY);
-    }
-    
-    SourceFile *f = malloc(sizeof(SourceFile));
-
-    if (f == NULL) {
-        perror("create_test_scanner(): Unable to allocate memory for SourceFile.");
-        exit(EOUT_OF_MEMORY);
-    }
-
-    f->code = src;
-    f->filename = empty_filename;
-    f->length = strlen(src);
-    f->next = NULL;
-
-    s->source_file = f;
-    s->pos = 0;
-    next_token(s);          // Prime the scanner
     return s;
-}
-
-static void test_create_scanner_for_source_file() {
-
 }
 
 static void test_identifier_token() {
@@ -49,8 +24,10 @@ static void test_identifier_token() {
     int tests_failed = 0;
     int tests_passed = 0;
 
-    while (s->current_token->kind != TOKEN_EOF) {
-        if (s->current_token->kind != TOKEN_IDENTIFIER) {
+    while (s->current_token->kind != TOKEN_EOF)
+    {
+        if (s->current_token->kind != TOKEN_IDENTIFIER)
+        {
             test_failed("test_identifier_token()", "Bad token - expected: %s, got: %s", token_kind_string(TOKEN_IDENTIFIER), token_kind_string(s->current_token->kind));
             tests_failed++;
         }
@@ -64,10 +41,11 @@ static void test_identifier_token() {
         multiple_tests_passed("test_identifier_token()", tests_passed);
 }
 
-static void test_keyword_tokens() {
-    char *src = "const defer else enum func for if import interface struct var while";
-    int token_type[] = { TOKEN_CONST, TOKEN_DEFER, TOKEN_ELSE, TOKEN_ENUM, TOKEN_FUNC, TOKEN_FOR, TOKEN_IF, TOKEN_IMPORT, TOKEN_INTERFACE,
-                         TOKEN_STRUCT, TOKEN_VAR, TOKEN_WHILE };
+static void test_keyword_tokens()
+{
+    char *src = "case const defer else enum func for if import interface return struct switch var while";
+    int token_type[] = { TOKEN_CASE, TOKEN_CONST, TOKEN_DEFER, TOKEN_ELSE, TOKEN_ENUM, TOKEN_FUNC, TOKEN_FOR, TOKEN_IF, TOKEN_IMPORT, TOKEN_INTERFACE, TOKEN_RETURN,
+                         TOKEN_STRUCT, TOKEN_SWITCH, TOKEN_VAR, TOKEN_WHILE };
                         
     int num_tokens = sizeof(token_type) / sizeof(int);
 
@@ -87,7 +65,8 @@ static void test_keyword_tokens() {
         multiple_tests_passed("test_keyword_tokens()", num_tokens - tests_failed);
 }
 
-static void test_multi_character_tokens() {
+static void test_multi_character_tokens()
+{
     char *src = ":= += -= *= /= >= <= != ->";
     int token_type[] = { TOKEN_DECLARE_ASSIGN, TOKEN_ADD_ASSIGN, TOKEN_SUB_ASSIGN, TOKEN_MUL_ASSIGN, TOKEN_DIV_ASSIGN, TOKEN_GE, TOKEN_LE, TOKEN_NOT_EQ,
                          TOKEN_FUNC_RETURN };
@@ -110,7 +89,8 @@ static void test_multi_character_tokens() {
         multiple_tests_passed("test_multi_character_tokens()", num_tokens - tests_failed);
 }
 
-static void test_number_tokens() {
+static void test_number_tokens()
+{
     char *src = "0 1";
     int token_types[] = { TOKEN_INTEGER_LITERAL, TOKEN_INTEGER_LITERAL };
     int token_values[] = { 0, 1 };
@@ -136,7 +116,8 @@ static void test_number_tokens() {
         multiple_tests_passed("test_number_tokens()", num_tokens - tests_failed);
 }
 
-static void test_single_character_tokens() {
+static void test_single_character_tokens()
+{
     char *src = "{}[](),.^:+-*/ =";
     int token_type[] = {TOKEN_LBRACE, TOKEN_RBRACE, TOKEN_LBRACKET, TOKEN_RBRACKET, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_COMMA, TOKEN_DOT, TOKEN_PTR,
                         TOKEN_COLON, TOKEN_ADD, TOKEN_SUB, TOKEN_MUL, TOKEN_DIV, TOKEN_ASSIGN};
@@ -161,7 +142,6 @@ static void test_single_character_tokens() {
 
 extern void scanner_test() {
     test_section("Scanner");
-    //test_create_scanner_for_source_file();
     test_single_character_tokens();
     test_multi_character_tokens();
     test_identifier_token();

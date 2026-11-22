@@ -8,14 +8,14 @@
 
 char *astnode_type_string(AstNodeType type) {
     switch (type) {
-        case ASTNODE_BINARY_EXPR: return "Binary Expr";
+        case ASTNODE_BINARY_EXPR: return "Binary Expression";
         case ASTNODE_BLOCK_STMT: return "Block Statement";
         case ASTNODE_FUNC_DECL: return "Function Declaration";
         case ASTNODE_FUNC_PARAM: return "Function Parameter";
         case ASTNODE_IDENTIFIER: return "Identifier";
         case ASTNODE_NUMERIC_LITERAL: return "Numeric Literal";
         case ASTNODE_PTR_TYPE: return "Pointer";
-        case ASTNODE_SELECTOR_EXPR: return "Selector Expr";
+        case ASTNODE_SELECTOR_EXPR: return "Selector Expression";
         case ASTNODE_STRUCT_DECL: return "Struct Declaration";
         case ASTNODE_STRUCT_FIELD: return "Struct Field";
         case ASTNODE_VAR_DECL: return "Variable Declaration";
@@ -24,7 +24,46 @@ char *astnode_type_string(AstNodeType type) {
     }
 }
 
-int astnode_start(AstNode *node) {
+uint32_t astnode_end(AstNode *node)
+{
+    switch (node->type)
+    {
+        case ASTNODE_BINARY_EXPR:
+            return astnode_end(node->binary_expr.right);
+
+        case ASTNODE_BLOCK_STMT:
+            return node->block_stmt.rbrace->end;
+
+        case ASTNODE_FUNC_DECL:
+            return astnode_end(node->func_decl.statements);
+
+        case ASTNODE_FUNC_PARAM:
+            return astnode_end(node->func_param.type);
+
+        case ASTNODE_IDENTIFIER:
+            return node->token->end;
+
+        case ASTNODE_NUMERIC_LITERAL:
+            return node->token->end;
+
+        case ASTNODE_PTR_TYPE:
+            return astnode_end(node->ptr_type.base_type);
+
+        case ASTNODE_SELECTOR_EXPR:
+            return node->selector_expr.ident->end;
+
+        case ASTNODE_STRUCT_DECL:
+            return node->struct_decl.rbrace->end;
+
+        case ASTNODE_STRUCT_FIELD:
+            return astnode_end(node->struct_field.type);
+
+        case ASTNODE_VAR_DECL:
+            return node->var_decl.init_expr ? astnode_end(node->var_decl.init_expr) : astnode_end(node->var_decl.declared_type);
+    }
+}
+
+uint32_t astnode_start(AstNode *node) {
     switch (node->type) {
         case ASTNODE_BINARY_EXPR:
             return astnode_start(node->binary_expr.left);
@@ -58,49 +97,14 @@ int astnode_start(AstNode *node) {
     }
 }
 
-int astnode_len(AstNode *node) {
-    switch (node->type) {
-        case ASTNODE_BINARY_EXPR:        
-            return astnode_start(node->binary_expr.right) - astnode_start(node->binary_expr.left) + astnode_len(node->binary_expr.right);
-
-        case ASTNODE_BLOCK_STMT:
-            return node->block_stmt.rbrace->start - node->block_stmt.lbrace->start + node->block_stmt.rbrace->len;
-
-        case ASTNODE_FUNC_DECL:
-            return node->func_decl.statements->block_stmt.rbrace->start - node->func_decl.func_keyword->start + node->func_decl.statements->block_stmt.rbrace->len;
-
-        case ASTNODE_PTR_TYPE:
-            return astnode_start(node->ptr_type.base_type) - node->ptr_type.ptr->start + astnode_len(node->ptr_type.base_type);
-
-        case ASTNODE_SELECTOR_EXPR:
-            return node->selector_expr.ident->start + node->selector_expr.ident->len;
-
-        case ASTNODE_STRUCT_DECL:
-            return node->struct_decl.rbrace->start - node->struct_decl.struct_keyword->start + node->struct_decl.rbrace->len;
-
-        case ASTNODE_STRUCT_FIELD:
-            return astnode_start(node->struct_field.type) - node->struct_field.name->start + astnode_len(node->struct_field.type);
-
-        case ASTNODE_VAR_DECL:
-            if (node->var_decl.init_expr)
-                return astnode_start(node->var_decl.init_expr) - node->var_decl.var->start + astnode_len(node->var_decl.init_expr);
-
-            return astnode_start(node->var_decl.ident) - node->var_decl.var->start + astnode_len(node->var_decl.ident);
-
-        default:
-            return node->token->len;
-    }
-}
-
 static AstNode *create_astnode(AstNodeType type) {
     AstNode *node = malloc(sizeof(AstNode));
 
-    if (!node) {
-        perror("Unable to create ast node.");
-        exit(EOUT_OF_MEMORY);
-    }
+    if (!node)
+        fatal_error("Unable to create ast node.", EOUT_OF_MEMORY);
 
     node->type = type;
+    node->next = NULL;
     return node;
 }
 
@@ -114,11 +118,19 @@ extern AstNode *create_block_stmt_astnode(Token *lbrace, AstNode *statements, To
 }
 
 AstNode *create_const_decl_astnode(Token *const_keyword, AstNode *ident, AstNode *declared_type, AstNode *init_expr) {
-    AstNode *node = create_astnode(ASTNODE_VAR_DECL);
+    AstNode *node = create_astnode(ASTNODE_CONST_DECL);
     node->const_decl.const_keyword = const_keyword;
     node->const_decl.ident = ident;
     node->const_decl.declared_type = declared_type;
     node->const_decl.init_expr = init_expr;
+    return node;
+}
+
+AstNode *create_error_astnode(ErrorCode error_code, Token *token)
+{
+    AstNode *node = create_astnode(ASTNODE_ERROR);
+    node->error.code = error_code;
+    node->error.token = token;
     return node;
 }
 
@@ -225,31 +237,67 @@ AstNode *craete_block_stmt_astnode(Token *lbrace, AstNode *statements, Token *rb
     return node;
 }
 
-void print_astnode(FILE *file, AstNode *node) {
-    fprintf(file, "{ \"node\": \"%s\", \"start\": %d, \"len\": %d", astnode_type_string(node->type), astnode_start(node), astnode_len(node));
+/* AST printing helpers */
 
-    switch (node->type) {
+// Print a key + child AstNode (handles NULL cleanly!)
+static void json_node(FILE *file, const char *key, AstNode *child) {
+    fprintf(file, ", \"%s\": ", key);
+    
+    if (child)
+        print_astnode(file, child);
+    else 
+        fprintf(file, "null");
+}
+
+// Print a key + Token
+static void json_token(FILE *f, const char *key, Token *token)
+{
+    fprintf(f, ", \"%s\": ", key);
+
+    if (token)
+        print_token(f, token);
+    else
+        fprintf(f, "null");
+}
+
+// Print a linked list of AstNodes (assuming a `next` pointer on AstNode)
+static void json_node_list(FILE *f, const char *key, AstNode *head)
+{
+    fprintf(f, ", \"%s\": [", key);
+
+    for (AstNode *cur = head; cur; cur = cur->next)
+    {
+        if (cur != head)
+            fprintf(f, ", ");
+
+        print_astnode(f, cur);
+    }
+
+    fprintf(f, "]");
+}
+
+extern void print_astnode(FILE *file, AstNode *node)
+{
+    if (!node)
+    {
+        fprintf(file, "null");
+        return;
+    }
+
+    fprintf(file, "{ \"node\": \"%s\", \"start\": %d, \"end\": %d", astnode_type_string(node->type), astnode_start(node), astnode_end(node));
+
+    switch (node->type)
+    {
         case ASTNODE_BINARY_EXPR:
-            fprintf(file, ", \"left\": ");
-            print_astnode(file, node->binary_expr.left);
-            fprintf(file, ", \"op\": ");
-            print_token(file, node->binary_expr.op);
-            fprintf(file, ", \"right\": ");
-            print_astnode(file, node->binary_expr.right);
+            json_node(file, "left", node->binary_expr.left);
+            json_token (file, "op", node->binary_expr.op);
+            json_node(file, "right", node->binary_expr.right);
             break;
 
         case ASTNODE_BLOCK_STMT:
-            fprintf(file, ", \"lbrace\": ");
-            print_token(file, node->block_stmt.lbrace);
-            fprintf(file, ", \"statements\": ");
-
-            if (node->block_stmt.statements)
-                print_astnode(file, node->block_stmt.statements);
-            else
-                fprintf(file, "<None>");
-
-            fprintf(file, ", \"rbrace\": ");
-            print_token(file, node->block_stmt.rbrace);
+            json_token(file, "lbrace", node->block_stmt.lbrace);
+            json_node_list(file, "statements", node->block_stmt.statements);
+            json_token(file, "rbrace", node->block_stmt.rbrace);
             break;
 
         case ASTNODE_FUNC_DECL:
@@ -282,7 +330,7 @@ void print_astnode(FILE *file, AstNode *node) {
             break;
 
         case ASTNODE_NUMERIC_LITERAL:
-            fprintf(file, ", \"value\": %d ", node->token->integer_literal);
+            fprintf(file, ", \"value\": %ld ", node->token->integer_literal);
             break;
 
         case ASTNODE_PTR_TYPE:

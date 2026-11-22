@@ -36,28 +36,29 @@ extern void token_initialise() {
     intern_string("if");
     intern_string("import");
     intern_string("interface");
+    intern_string("return");
     intern_string("struct");
     intern_string("switch");
     intern_string("var");
     intern_string("while");
 }
 
-extern Token *create_token(TokenKind kind, long start, int len) {
+// end is exclusive.
+extern Token *create_token(TokenKind kind, uint32_t start, uint32_t end)
+{
     Token *new_token = malloc(sizeof(Token));
 
-    if (!new_token) {
-        perror("Unable to create token.");
-        exit(EOUT_OF_MEMORY);
-    }
+    if (!new_token)
+        fatal_error("Unable to create token.", EOUT_OF_MEMORY);
  
     new_token->kind = kind;
     new_token->start = start;
-    new_token->len = len;
-
+    new_token->end = end;
     return new_token;
 }
 
-extern char *token_kind_string(TokenKind kind) {
+extern char *token_kind_string(TokenKind kind)
+{
     switch (kind) {
         case TOKEN_CASE: return "CASE";
         case TOKEN_CONST: return "CONST";
@@ -69,6 +70,7 @@ extern char *token_kind_string(TokenKind kind) {
         case TOKEN_IF: return "IF";
         case TOKEN_IMPORT: return "IMPORT";
         case TOKEN_INTERFACE: return "INTERFACE";
+        case TOKEN_RETURN: return "REURN";
         case TOKEN_STRUCT: return "STRUCT";
         case TOKEN_SWITCH: return "SWITCH";
         case TOKEN_VAR: return "VAR";
@@ -119,7 +121,7 @@ extern char *token_kind_string(TokenKind kind) {
 }
 
 extern void print_token(FILE *file, Token *t) {
-    fprintf(file, "{ \"Token\": \"%s\", \"start\": %d, \"len\": %d", token_kind_string(t->kind), t->start, t->len);
+    fprintf(file, "{ \"Token\": \"%s\", \"start\": %u, \"end\": %u", token_kind_string(t->kind), t->start, t->end);
 
     switch (t->kind) {
         case TOKEN_IDENTIFIER:
@@ -127,7 +129,7 @@ extern void print_token(FILE *file, Token *t) {
             break;
 
         case TOKEN_INTEGER_LITERAL:
-            fprintf(file, ", \"value\": %d }", t->integer_literal);
+            fprintf(file, ", \"value\": %ld }", t->integer_literal);
             break;
 
         default:

@@ -1,19 +1,18 @@
 #pragma once
 
+#include "diagnostic.h"
 #include "source.h"
 #include "token.h"
 
 typedef struct Scanner {
-    SourceFile *source_file;
-    long pos;
+    SourceFile    *source_file;
+    DiagnosticBag *diagnostic_bag;
 
+    uint32_t offset;
+    
     Token *current_token;
 } Scanner;
 
 // Public functions
-extern Scanner *create_scanner_for_source_file(SourceFile *source_file);
-extern void scan_source_file(SourceFile *source_file);
-
-
-
+extern Scanner *create_scanner(SourceFile *source_file, DiagnosticBag *diagnostic_bag);
 extern Token *next_token(Scanner *s);

@@ -1,13 +1,17 @@
 #pragma once
 
+#include "ast.h"
 #include "scanner.h"
-#include "source.h"
 
 typedef struct parser
 {
-    SourceFile *source_file;
-    Scanner *scanner;
+    SourceFile    *source_file;
+    Scanner       *scanner;
+    DiagnosticBag *diagnostic_bag;
 } Parser;
 
 // Public functions
-extern void parse_source_file(SourceFile *source_file);
+extern Parser *create_parser(SourceFile *source_file, Scanner *s, DiagnosticBag *diagnostic_bag);
+extern bool has_errors(Parser *p);
+extern void ouput_errors(Parser *p, FILE *file);
+extern void parse(Parser* p);

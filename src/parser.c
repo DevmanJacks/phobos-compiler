@@ -20,90 +20,63 @@ static AstNode* parse_type(Parser* p);
 
 /* Errors */
 
-typedef enum error_num
+
+
+extern bool has_errors(Parser *p)
 {
-    ERR_EXPECTED_COLON,
-    ERR_EXPECTED_COMMA_OR_RPAREN,
-    ERR_EXPECTED_DECL,
-    ERR_EXPECTED_FUNC,
-    ERR_EXPECTED_IDENT,
-    ERR_EXPECTED_IDENT_OR_RPAREN,
-    ERR_EXPECTED_LPAREN,
-    ERR_EXPECTED_LBRACE,
-    ERR_EXPECTED_OPERAND,
-    ERR_EXPECTED_PTR,
-    ERR_EXPECTED_RBRACE,
-    ERR_EXPECTED_RPAREN,
-    ERR_EXPECTED_STATEMENT,
-    ERR_EXPECTED_STRUCT,
-    ERR_EXPECTED_STRUCT_NAME,
-    ERR_EXPECTED_TYPE,
-    ERR_EXPECTED_VAR
-} ErrorNum;
-
-typedef struct error_def
-{
-    char* msg;
-    int num_args;
-} ErrorDef;
-
-static ErrorDef error_defs[] = {
-    [ERR_EXPECTED_COLON] = { "Expected ':'.", 0 },
-    [ERR_EXPECTED_COMMA_OR_RPAREN] = { "Expected ',' or ')'", 0 },
-    [ERR_EXPECTED_DECL] = { "Expected 'func', 'struct' or 'var'.", 0 },
-    [ERR_EXPECTED_FUNC] = { "Expected 'func'.", 0 },
-    [ERR_EXPECTED_IDENT] = { "Expected identifier.", 0 },
-    [ERR_EXPECTED_IDENT_OR_RPAREN] = { "Expected identifier or ')'.", 0 },
-    [ERR_EXPECTED_LBRACE] = { "Expected '{'", 0 },
-    [ERR_EXPECTED_LPAREN] = { "Expected '('", 0 },
-    [ERR_EXPECTED_OPERAND] = { "Expected identifier or integer literal.", 0 },
-    [ERR_EXPECTED_PTR] = { "Expected '^'.", 0 },
-    [ERR_EXPECTED_RBRACE] = { "Expected '}'.", 0 },
-    [ERR_EXPECTED_RPAREN] = { "Expected ')'.", 0 },
-    [ERR_EXPECTED_STATEMENT] = { "Expected '{'.}", 0 },
-    [ERR_EXPECTED_STRUCT] = { "Expected 'struct'.", 0 },
-    [ERR_EXPECTED_STRUCT_NAME] = { "Expected struct name.", 0 },
-    [ERR_EXPECTED_TYPE] = { "Expected identifier.", 0 },
-    [ERR_EXPECTED_VAR] = { "Expected 'var'.", 0 } };
-
-typedef struct error
-{
-    ErrorNum err;
-    unsigned int start;
-    unsigned int length;
-} Error;
-
-#define MAX_ERRORS 100
-
-static Error errors[MAX_ERRORS];
-static int num_errors = 0;
-
-static void syntax_error_token(ErrorNum error_num, Token* token)
-{
-    if (num_errors >= MAX_ERRORS)
-    {
-        fprintf(stderr, "Maximun number of errors in a source file exceeded.");
-        exit(EMAX_ERRORS_EXCEEDED);
-    }
-
-    errors[num_errors].err = error_num;
-    errors[num_errors].start = token->start;
-    errors[num_errors].length = token->len;
-    num_errors++;
+    return false;//p->num_errors > 0;
 }
 
-static void syntax_error_astnode(ErrorNum error_num, AstNode* node)
+extern void ouput_errors(Parser *p, FILE *file)
 {
-    if (num_errors >= MAX_ERRORS)
-    {
-        fprintf(stderr, "Maximun number of errors in a source file exceeded.");
-        exit(EMAX_ERRORS_EXCEEDED);
-    }
+    // for (int i = 0; i < p->num_errors; i++)
+    // {
+    //     fprintf(file, "%s:%d:%d %s\n", p->source_file->filename, p->errors[i].start, p->errors[i].length, error_defs[p->errors[i].err].msg);
+    // }
+}
 
-    errors[num_errors].err = error_num;
-    errors[num_errors].start = astnode_start(node);
-    errors[num_errors].length = astnode_len(node);
-    num_errors++;
+static void syntax_error_token(Parser *p, ErrorCode error_num, Token* token)
+{
+    // if (p->num_errors >= MAX_ERRORS)
+    // {
+    //     fprintf(stderr, "Maximum number of errors in a source file exceeded.\n");
+    //     ouput_errors(p, stderr);
+    //     exit(EMAX_ERRORS_EXCEEDED);
+    // }
+
+    // p->errors[p->num_errors].err = error_num;
+    // p->errors[p->num_errors].start = token->start;
+    // p->errors[p->num_errors].length = token->len;
+    // p->num_errors++;
+}
+
+static void syntax_error_astnode(Parser *p, ErrorCode error_num, AstNode* node)
+{
+    // if (p->num_errors >= MAX_ERRORS)
+    // {
+    //     fprintf(stderr, "Maximum number of errors in a source file exceeded.");
+    //     ouput_errors(p, stderr);
+    //     exit(EMAX_ERRORS_EXCEEDED);
+    // }
+
+    // p->errors[p->num_errors].err = error_num;
+    // p->errors[p->num_errors].start = astnode_start(node);
+    // p->errors[p->num_errors].length = astnode_len(node);
+    // p->num_errors++;
+}
+
+extern Parser *create_parser(SourceFile *source_file, Scanner *s, DiagnosticBag *diagnostic_bag)
+{
+    Parser *p = malloc(sizeof(Parser));
+    
+    if (!s)
+        fatal_error("Unable to create parser.", EOUT_OF_MEMORY);
+
+    p->source_file = source_file;
+    p->scanner = s;
+    p->diagnostic_bag = diagnostic_bag;
+
+    return p;
 }
 
 static inline Token* curr_token(Parser* p)
@@ -182,7 +155,7 @@ static AstNode* parse_identifier(Parser* p)
         return node;
     }
 
-    syntax_error_token(ERR_EXPECTED_IDENT, curr_token(p));
+    syntax_error_token(p, ERR_EXPECTED_IDENT, curr_token(p));
 }
 
 static AstNode* parse_operand(Parser* p)
@@ -196,7 +169,7 @@ static AstNode* parse_operand(Parser* p)
 
         if (!current_token_is_kind(p, TOKEN_IDENTIFIER))
         {
-            syntax_error_token(ERR_EXPECTED_IDENT, curr_token(p));
+            syntax_error_token(p, ERR_EXPECTED_IDENT, curr_token(p));
         }
 
         expr = create_selector_expr_astnode(expr, dot, ident);
@@ -221,7 +194,7 @@ static AstNode* parse_primary(Parser* p)
     }
     else
     {
-        syntax_error_token(ERR_EXPECTED_OPERAND, curr_token(p));
+        syntax_error_token(p, ERR_EXPECTED_OPERAND, curr_token(p));
     }
 
     return node;
@@ -241,7 +214,7 @@ static AstNode *parse_block_stmt(Parser *p)
     if (!expect_token(p, TOKEN_LBRACE, &lbrace))
     {
         // This should never happen
-        syntax_error_token(ERR_EXPECTED_FUNC, lbrace);
+        syntax_error_token(p, ERR_EXPECTED_FUNC, lbrace);
     }
 
     AstNode *statements = NULL;
@@ -259,11 +232,18 @@ static AstNode *parse_block_stmt(Parser *p)
         last = statement;
     }
 
-    Token *rbrace;
+    Token *rbrace = NULL;
 
     if (!expect_token(p, TOKEN_RBRACE, &rbrace))
     {
-        syntax_error_token(ERR_EXPECTED_RBRACE, rbrace);
+        
+        if (current_token_is_kind(p, TOKEN_EOF))
+        {
+            rbrace = curr_token(p);
+            syntax_error_token(p, ERR_UNEXPECTED_EOF_IN_BLOCK, curr_token(p));
+        }
+        else
+            syntax_error_token(p, ERR_EXPECTED_RBRACE, rbrace);
     }
 
     return create_block_stmt_astnode(lbrace, statements, rbrace);
@@ -271,14 +251,21 @@ static AstNode *parse_block_stmt(Parser *p)
 
 static AstNode *parse_statement(Parser *p)
 {
+    if (!current_token_is_kind(p, TOKEN_LBRACE))
+    {
+        syntax_error_token(p, ERR_EXPECTED_STATEMENT, curr_token(p));
+
+        while (!current_token_is_kind(p, TOKEN_LBRACE) && !current_token_is_kind(p, TOKEN_EOF))
+            next_token(p->scanner);
+    }
+
     switch (curr_token(p)->kind)
     {
         case TOKEN_LBRACE:
             return parse_block_stmt(p);
-
-        default:
-            syntax_error_token(ERR_EXPECTED_STATEMENT, curr_token(p));
     }
+
+    return NULL;
 }
 
 /* Types */
@@ -290,7 +277,7 @@ static AstNode *parse_pointer(Parser *p)
     if (!expect_token(p, TOKEN_PTR, &ptr))
     {
         // This should never happen
-        syntax_error_token(ERR_EXPECTED_PTR, ptr);
+        syntax_error_token(p, ERR_EXPECTED_PTR, ptr);
     }
 
     return create_ptr_type_astnode(ptr, parse_type(p));
@@ -307,7 +294,7 @@ static AstNode* parse_type(Parser* p)
             return parse_pointer(p);
 
         default:
-            syntax_error_token(ERR_EXPECTED_IDENT, curr_token(p));
+            syntax_error_token(p, ERR_EXPECTED_IDENT, curr_token(p));
     }
 }
 
@@ -325,7 +312,7 @@ static AstNode* parse_func_decl(Parser* p)
     if (!expect_token(p, TOKEN_FUNC, &func))
     {
         // This should never happen
-        syntax_error_token(ERR_EXPECTED_FUNC, func);
+        syntax_error_token(p, ERR_EXPECTED_FUNC, func);
     }
 
     AstNode* name = parse_operand(p);
@@ -347,7 +334,7 @@ static AstNode* parse_func_decl(Parser* p)
     }
     else
     {
-        syntax_error_astnode(ERR_EXPECTED_IDENT, name);
+        syntax_error_astnode(p, ERR_EXPECTED_IDENT, name);
 
         // TODO: Get back to a valid state
     }
@@ -382,7 +369,7 @@ static AstNode *parse_func_params(Parser *p)
 
                     if (!current_token_is_kind(p, TOKEN_COMMA) && !current_token_is_kind(p, TOKEN_RPAREN))
                     {
-                        syntax_error_token(ERR_EXPECTED_COMMA_OR_RPAREN, curr_token(p));
+                        syntax_error_token(p, ERR_EXPECTED_COMMA_OR_RPAREN, curr_token(p));
 
                         TokenKind stop_tokens[2] = { TOKEN_COMMA, TOKEN_RPAREN };
                         skip_to_token(p, stop_tokens, 2);
@@ -392,7 +379,7 @@ static AstNode *parse_func_params(Parser *p)
                     {
                         if (!current_token_is_kind(p, TOKEN_IDENTIFIER))
                         {
-                            syntax_error_token(ERR_EXPECTED_IDENT, curr_token(p));
+                            syntax_error_token(p, ERR_EXPECTED_IDENT, curr_token(p));
                                                     
                             TokenKind stop_tokens[2] = { TOKEN_IDENTIFIER, TOKEN_RPAREN };
                             skip_to_token(p, stop_tokens, 2);
@@ -401,14 +388,14 @@ static AstNode *parse_func_params(Parser *p)
                 }
                 else
                 {
-                    syntax_error_token(ERR_EXPECTED_COLON, curr_token(p));
+                    syntax_error_token(p, ERR_EXPECTED_COLON, curr_token(p));
 
                     // TODO: Recover to workable position
                 }
             }
             else
             {
-                syntax_error_token(ERR_EXPECTED_IDENT_OR_RPAREN, ident_token);
+                syntax_error_token(p, ERR_EXPECTED_IDENT_OR_RPAREN, ident_token);
 
                 // TODO: Recover to workable position
             }
@@ -421,14 +408,14 @@ static AstNode *parse_func_params(Parser *p)
         }
         else
         {
-            syntax_error_token(ERR_EXPECTED_RPAREN, curr_token(p));
+            syntax_error_token(p, ERR_EXPECTED_RPAREN, curr_token(p));
             TokenKind stop_token[] = { TOKEN_RPAREN };
             skip_to_token(p, stop_token, 1);
         }
     }
     else
     {
-        syntax_error_token(ERR_EXPECTED_LPAREN, curr_token(p));
+        syntax_error_token(p, ERR_EXPECTED_LPAREN, curr_token(p));
 
         // TODO: Get back to a valid state
     }
@@ -441,7 +428,7 @@ static AstNode *parse_struct_decl(Parser *p)
     if (!expect_token(p, TOKEN_STRUCT, &struct_token))
     {
         // This should never happen
-        syntax_error_token(ERR_EXPECTED_STRUCT, struct_token);
+        syntax_error_token(p, ERR_EXPECTED_STRUCT, struct_token);
     }
 
     Token *name;
@@ -472,7 +459,7 @@ static AstNode *parse_struct_decl(Parser *p)
                 }
                 else
                 {
-                    syntax_error_token(ERR_EXPECTED_COLON, curr_token(p));
+                    syntax_error_token(p, ERR_EXPECTED_COLON, curr_token(p));
                 }
             }
 
@@ -484,19 +471,19 @@ static AstNode *parse_struct_decl(Parser *p)
             }
             else
             {
-                syntax_error_token(ERR_EXPECTED_RBRACE, curr_token(p));
+                syntax_error_token(p, ERR_EXPECTED_RBRACE, curr_token(p));
                 TokenKind stop_tokens[] = { TOKEN_RBRACE };
                 skip_to_token(p, stop_tokens, 1);
             }
         }
         else
         {
-            syntax_error_token(ERR_EXPECTED_LBRACE, curr_token(p));
+            syntax_error_token(p, ERR_EXPECTED_LBRACE, curr_token(p));
         }
     }
     else
     {
-        syntax_error_token(ERR_EXPECTED_STRUCT_NAME, curr_token(p));
+        syntax_error_token(p, ERR_EXPECTED_STRUCT_NAME, curr_token(p));
     }
 
     return NULL;
@@ -509,7 +496,7 @@ static AstNode *parse_var_decl(Parser* p)
     if (!expect_token(p, TOKEN_VAR, &var))
     {
         // This should never happen
-        syntax_error_token(ERR_EXPECTED_VAR, var);
+        syntax_error_token(p, ERR_EXPECTED_VAR, var);
     }
 
     Token* ident_token;
@@ -546,9 +533,9 @@ static AstNode *parse_decl(Parser* p)
 {
     if (!current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_STRUCT) && !current_token_is_kind(p, TOKEN_VAR))
     {
-        syntax_error_token(ERR_EXPECTED_DECL, curr_token(p));
+        syntax_error_token(p, ERR_EXPECTED_DECL, curr_token(p));
 
-        while (current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_STRUCT) && !current_token_is_kind(p, TOKEN_VAR))
+        while (!current_token_is_kind(p, TOKEN_FUNC) && !current_token_is_kind(p, TOKEN_STRUCT) && !current_token_is_kind(p, TOKEN_VAR) && !current_token_is_kind(p, TOKEN_EOF))
             next_token(p->scanner);
     }
 
@@ -563,10 +550,13 @@ static AstNode *parse_decl(Parser* p)
         case TOKEN_VAR:
             return parse_var_decl(p);
     }
+
+    // We must be at end of file
+    return NULL;
 }
 
 // Make sure that the source file decls is null before calling this function
-static void parse(Parser* p)
+extern void parse(Parser* p)
 {
     AstNode *last = NULL;
 
@@ -583,18 +573,3 @@ static void parse(Parser* p)
     }
 }
 
-void parse_source_file(SourceFile* source_file)
-{
-    Parser* p = malloc(sizeof(Parser));
-
-    if (!p)
-    {
-        perror("parse_source_file(): Unable to create parser.");
-        exit(EOUT_OF_MEMORY);
-    }
-
-    p->source_file = source_file;
-    p->scanner = create_scanner_for_source_file(source_file);
-
-    parse(p);
-}

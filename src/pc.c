@@ -5,18 +5,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
-#include "error.h"
 #include "parser.h"
+#include "scanner.h"
 #include "source.h"
-
-// Linked list of source files that we will include in the compilation
-static SourceFile *source_files = NULL;
-
-static void fatal_error(char *msg) {
-    perror(msg);
-    exit(-1);
-}
 
 static void display_usage() {
     fprintf(stderr, "Usage: pc [-scanonly | -parseonly] <input file>\n");
@@ -49,20 +40,40 @@ void main(int argc, char **argv) {
             display_usage();
     }
 
+    DiagnosticBag diag;
+    diag_init(&diag);
+
     SourceFile *source_file = create_source_file(filename);
+    Scanner *scanner = create_scanner(source_file, &diag);
+    Parser *parser = create_parser(source_file, scanner, &diag);
 
     if (scan_only)
-        scan_source_file(source_file);
-    else {
-        source_file->next = source_files;
-        source_files = source_file;
-        parse_source_file(source_file);
+    {
+        while (scanner->current_token->kind != TOKEN_EOF)
+        {
+            print_token(stderr, scanner->current_token);
+            fprintf(stderr, "\n");
+            next_token(scanner);
+        }
+    }
+    else
+    {
+        parse(parser);
 
-        if (parse_only) {
-            for (AstNode *node = source_file->decls; node != NULL; node = node->next) {
+        if (parse_only)
+        {
+            fprintf(stderr, "{ \"Declarations\": [\n");
+
+            for (AstNode *node = source_file->decls; node; node = node->next)
+            {
+                if (node != source_file->decls)
+                    fprintf(stderr, ",");
+
                 print_astnode(stderr, node);
                 fprintf(stderr, "\n");
             }
+
+            fprintf(stderr, "]}");
         }
     }
 }

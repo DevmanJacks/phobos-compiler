@@ -4,10 +4,10 @@
 #include <stdlib.h>
 #include "ast.h"
 
-// Compact way to store position in a file
-typedef size_t Pos;
+#define MAX_ERRORS_PER_SOURCE_FILE 10
 
-typedef struct source_file {
+typedef struct source_file
+{
     char    *filename;
     uint8_t *code;
     size_t  length;
@@ -19,24 +19,8 @@ typedef struct source_file {
     struct source_file *next;
 } SourceFile;
 
-typedef struct Source {
-    SourceFile *first_source_file;
-    Pos        next_pos;
-
-
-    char         *filename;
-    uint8_t      *code;
-    unsigned int length;
-
-    // Position of the start of each line
-    int *lines;
-    int lines_capacity;
-    int lines_length;
-} Source;
-
 // Public functions
 extern SourceFile *create_source_file(char *filename);
-
-// extern void initialise_source();
-// extern Source *add_source(uint8_t *code, size_t length);
-extern void add_line(Source *source, Pos pos);
+extern SourceFile *create_source_file_from_string(char *code);
+extern void parse_source_file(SourceFile *source_file);
+extern void scan_source_file(SourceFile *source_file);

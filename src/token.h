@@ -2,9 +2,11 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdint.h>
 #include "intern.h"
 
-typedef enum {
+typedef enum
+{
 	TOKEN_CASE = 0,
     TOKEN_CONST = 5,
     TOKEN_DEFER = 11,
@@ -15,10 +17,11 @@ typedef enum {
     TOKEN_IF = 36,
     TOKEN_IMPORT = 39,
     TOKEN_INTERFACE = 46,
-    TOKEN_STRUCT = 56,
-	TOKEN_SWITCH = 63,
-    TOKEN_VAR = 70,
-    TOKEN_WHILE = 74,
+	TOKEN_RETURN = 56,
+    TOKEN_STRUCT = 63,
+	TOKEN_SWITCH = 70,
+    TOKEN_VAR = 77,
+    TOKEN_WHILE = 81,
 
     TOKEN_IDENTIFIER,
     TOKEN_INTEGER_LITERAL,
@@ -89,13 +92,15 @@ typedef enum {
     TOKEN_EOF
 } TokenKind;
 
-typedef struct Token {
+typedef struct
+{
     TokenKind kind;
-    int start;
-    int len;
+    uint32_t start;
+	uint32_t end;
+
     union {
         InternedString ident;
-        int integer_literal;
+        uint64_t integer_literal;
     };
 } Token;
 
@@ -103,7 +108,7 @@ typedef struct Token {
 static inline bool is_binary_op(Token *token) { return TOKEN_BINARY_OP_START <= token->kind && token->kind <= TOKEN_BINARY_OP_END; }
 
 // Public functions
-extern Token *create_token(TokenKind kind, long start, int len);
+extern Token *create_token(TokenKind kind, uint32_t start, uint32_t end);
 extern unsigned int operator_precedence(Token *op_token);
 extern void print_token(FILE *file, Token *t);
 extern void token_initialise();

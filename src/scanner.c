@@ -10,92 +10,114 @@
 #include "scanner.h"
 #include "token.h"
 
-static inline int8_t curr_char(Scanner *s) {
-    return *(s->source_file->code + s->pos);
-} 
+static inline char curr_char(Scanner *s)
+{
+    if (s->offset >= s->source_file->length)
+        return '\0';
+
+    return s->source_file->code[s->offset];
+}
+
+static inline void next_char(Scanner *s)
+{
+    if (curr_char(s) == '\n')
+    {
+        // TODO: Update line starts array with current offset
+    }
+
+    if (s->offset < s->source_file->length)
+        s->offset++;
+}
 
 #define BUFFER_SIZE 128
 
-static Token *scan_ident(Scanner *s) {
+static Token *scan_ident(Scanner *s)
+{
     static char buffer[BUFFER_SIZE];
     int buffer_pos = 0;
-    int start = s->pos;
+    int start = s->offset;
 
     while (isalnum(curr_char(s)) || curr_char(s) == '_') {
         buffer[buffer_pos++] = curr_char(s);
-        s->pos++;
+        next_char(s);
     }
 
     buffer[buffer_pos] = 0;
 
     InternedString ident = intern_string(buffer);
 
-    Token *t = create_token(ident < TOKEN_IDENTIFIER ? ident : TOKEN_IDENTIFIER, start, buffer_pos);
+    Token *t = create_token(ident < TOKEN_IDENTIFIER ? ident : TOKEN_IDENTIFIER, start, s->offset);
     t->ident = ident;
     return t;
 }
 
-static Token *scan_number(Scanner *s) {
+static Token *scan_number(Scanner *s)
+{
     long value = 0;
-    int start = s->pos;
+    int start = s->offset;
 
     while (isdigit(curr_char(s))) {
         char digit = curr_char(s) - '0';
         value = value * 10 + digit;
-        s->pos++;
+        next_char(s);
     }
 
-    Token *t = create_token(TOKEN_INTEGER_LITERAL, start, s->pos - start);
+    Token *t = create_token(TOKEN_INTEGER_LITERAL, start, s->offset);
     t->integer_literal = value;
     return t;
 }
 
-static void skip_whitespace(Scanner *s) {
+static void skip_whitespace(Scanner *s)
+{
     while (curr_char(s) == ' ' || curr_char(s)== '\t' || curr_char(s) == '\n')
-        s->pos++;
+        next_char(s);
 }
 
-static Token *single_char(Scanner *s, TokenKind kind) {
-    s->current_token = create_token(kind, s->pos, 1);
-    s->pos++;
+static Token *single_char(Scanner *s, TokenKind kind)
+{
+    s->current_token = create_token(kind, s->offset, s->offset + 1);
+    next_char(s);
     return s->current_token;
 }
 
-static Token *single_or_double_char(Scanner *s, char next_char, TokenKind next_char_token_kind, TokenKind kind) {
-    int start = s->pos++;
+static Token *single_or_double_char(Scanner *s, char second_char, TokenKind second_char_token_kind, TokenKind kind)
+{
+    int start = s->offset++;
 
-    if (curr_char(s) == next_char) {
-        s->pos++;
-        s->current_token = create_token(next_char_token_kind, start, 2);
+    if (curr_char(s) == second_char) {
+        next_char(s);
+        s->current_token = create_token(second_char_token_kind, start, s->offset);
     }
     else
-        s->current_token = create_token(kind, start, 1);
+        s->current_token = create_token(kind, start, s->offset);
 
     return s->current_token;
 }
 
-static Token *single_or_double_char_2(Scanner *s, char first_next_char, TokenKind first_next_char_token_kind, char second_next_char, TokenKind second_next_char_token_kind, TokenKind kind) {
-    int start = s->pos++;
+static Token *single_or_double_char_2(Scanner *s, char first_next_char, TokenKind first_next_char_token_kind, char second_next_char, TokenKind second_next_char_token_kind, TokenKind kind)
+{
+    int start = s->offset++;
 
     if (curr_char(s) == first_next_char) {
-        s->pos++;
-        s->current_token = create_token(first_next_char_token_kind, start, 2);
+        next_char(s);
+        s->current_token = create_token(first_next_char_token_kind, start, s->offset);
     }
     else if (curr_char(s) == second_next_char) {
-        s->pos++;
-        s->current_token = create_token(second_next_char_token_kind, start, 2);
+        next_char(s);
+        s->current_token = create_token(second_next_char_token_kind, start, s->offset);
     } else
-        s->current_token = create_token(kind, start, 1);
+        s->current_token = create_token(kind, start, s->offset);
 
     return s->current_token;
 }
 
-Token *next_token(Scanner *s) {
+Token *next_token(Scanner *s)
+{
     skip_whitespace(s);
 
-    if (s->pos >= s->source_file->length) {
+    if (s->offset >= s->source_file->length) {
         if (s->current_token->kind != TOKEN_EOF)
-            s->current_token = create_token(TOKEN_EOF, s->pos, 1);
+            s->current_token = create_token(TOKEN_EOF, s->offset, s->offset + 1);
 
         return s->current_token;
     }
@@ -135,11 +157,13 @@ Token *next_token(Scanner *s) {
         case '-': return single_or_double_char_2(s, '>', TOKEN_FUNC_RETURN, '=', TOKEN_SUB_ASSIGN, TOKEN_SUB);
     }
 
+    // TODO: Need a better way of handling lexical errors
     fprintf(stderr, "Unexpected character \'%c\' in source file.", curr_char(s));
     exit(-10);
 }
 
-Scanner *create_scanner_for_source_file(SourceFile *source_file) {
+extern Scanner *create_scanner(SourceFile *source_file, DiagnosticBag *diagnostic_bag)
+{
     Scanner *s = malloc(sizeof(Scanner));
     
     if (!s) {
@@ -148,6 +172,9 @@ Scanner *create_scanner_for_source_file(SourceFile *source_file) {
     }
     
     s->source_file = source_file;
+    s->diagnostic_bag = diagnostic_bag;
+    s->offset = 0;
+    
     s->current_token = 0;
     
     // Initialise the keywords
@@ -159,12 +186,3 @@ Scanner *create_scanner_for_source_file(SourceFile *source_file) {
     return s;
 }
 
-void scan_source_file(SourceFile *source_file) {
-    Scanner *s = create_scanner_for_source_file(source_file);
-
-    while (s->current_token->kind != TOKEN_EOF) {
-        print_token(stderr, s->current_token);
-        fprintf(stderr, "\n");
-        next_token(s);
-    }
-}

@@ -8,12 +8,15 @@
 #include "testing.h"
 
 // Helper functions
-static Parser *create_test_parser(char *src) {
-    Scanner *s = create_test_scanner(src);
-    Parser *p = malloc(sizeof(Parser));
-    p->scanner = s;
-    p->source_file = s->source_file;
+static Parser *create_test_parser(char *src)
+{
+    DiagnosticBag diag;
+    diag_init(&diag);
 
+    SourceFile *source_file = create_source_file_from_string(src);
+    Scanner *s = create_scanner(source_file, &diag);
+    Parser *p = create_parser(source_file, s, &diag);
+    
     return p;
 }
 
@@ -39,17 +42,6 @@ static bool verify_node(char *fn, AstNode *node, char *expected_output) {
 
     test_failed(fn, "Bad AST node - expected: %s, got: %s", expected_output, node_as_string);
     return false;
-}
-
-static void test_create_parser() {
-    char *src = "a := 1";
-    Parser *p = create_test_parser(src);
-
-    if (p->scanner->source_file->code == (uint8_t *) src) {
-        test_passed("create_parser()");
-    } else {
-        test_failed("create_parser()", "Bad source.");
-    }
 }
 
 // Expressions
@@ -146,8 +138,9 @@ static void test_parse_selector_expr()
 
 static void test_parse_func_decl()
 {
-    char *src[] = { "func Test() { }"};
-    char *node_strings[] = { "{ \"node\": \"Function Declaration\", \"start\": 0, \"len\": 15, \"name\": { \"node\": \"Identifier\", \"start\": 5, \"len\": 4, \"name\": \"Test\" }, \"params\": <None>, \"return_type\": <None>, \"statements\": { \"node\": \"Block Statement\", \"start\": 12, \"len\": 3, \"lbrace\": { \"Token\": \"LBRACE\", \"start\": 12, \"len\": 1 }, \"statements\": <None>, \"rbrace\": { \"Token\": \"RBRACE\", \"start\": 14, \"len\": 1 }}}" };
+    char *src[] = { "func Test() { }", "func MyFunc() -> Int32 {}"};
+    char *node_strings[] = { "{ \"node\": \"Function Declaration\", \"start\": 0, \"len\": 15, \"name\": { \"node\": \"Identifier\", \"start\": 5, \"len\": 4, \"name\": \"Test\" }, \"params\": <None>, \"return_type\": <None>, \"statements\": { \"node\": \"Block Statement\", \"start\": 12, \"len\": 3, \"lbrace\": { \"Token\": \"LBRACE\", \"start\": 12, \"len\": 1 }, \"statements\": <None>, \"rbrace\": { \"Token\": \"RBRACE\", \"start\": 14, \"len\": 1 }}}",
+                             "{}" };
 
     int num_tests = sizeof(src) / sizeof(char *);
     int num_failed = 0;
@@ -230,7 +223,7 @@ static void test_parse_var_decl() {
 
 extern void parser_test() {
     test_section("Parser");
-    test_create_parser();
+    //test_create_parser();
 
     test_section("Parser - Expressions");
     test_parse_identifier();

@@ -6,12 +6,12 @@ TSTSRCDIR = src/test
 OBJDIR = obj
 
 CC = cc
-DBGCFLAGS = -g -O0 -DDEBUG -std=c11
+DBGCFLAGS = -g -O0 -DDEBUG -std=c11 -Wswitch
 LFLAGS = 
 
 # Object files
-OBJECTS = $(OBJDIR)/ast.o $(OBJDIR)/error.o  $(OBJDIR)/intern.o $(OBJDIR)/parser.o $(OBJDIR)/scanner.o $(OBJDIR)/source.o $(OBJDIR)/token.o $(OBJDIR)/pc.o
-TSTOBJS = $(OBJDIR)/ast_test.o $(OBJDIR)/intern_test.o $(OBJDIR)/parser_test.o $(OBJDIR)/scanner_test.o $(OBJDIR)/scanner_test.o $(OBJDIR)/source_test.o $(OBJDIR)/token_test.o $(OBJDIR)/testpc.o
+OBJECTS = $(OBJDIR)/ast.o $(OBJDIR)/diagnostic.o $(OBJDIR)/error.o $(OBJDIR)/intern.o $(OBJDIR)/parser.o $(OBJDIR)/scanner.o $(OBJDIR)/source.o $(OBJDIR)/token.o $(OBJDIR)/pc.o
+TSTOBJS = $(OBJDIR)/diagnostic.o $(OBJDIR)/error.o $(OBJDIR)/ast_test.o $(OBJDIR)/intern_test.o $(OBJDIR)/parser_test.o $(OBJDIR)/scanner_test.o $(OBJDIR)/scanner_test.o $(OBJDIR)/source_test.o $(OBJDIR)/token_test.o $(OBJDIR)/testpc.o
 
 # Default build
 all: pc testpc
@@ -23,6 +23,9 @@ testpc: $(TSTOBJS)
 	$(CC) -o testpc $^ $(LFLAGS)
 
 $(OBJDIR)/ast.o: $(SRCDIR)/ast.c $(SRCDIR)/ast.h $(SRCDIR)/error.h $(SRCDIR)/token.h
+	$(CC) -c $(DBGCFLAGS) -o $@ $<
+
+$(OBJDIR)/diagnostic.o: $(SRCDIR)/diagnostic.c $(SRCDIR)/diagnostic.h
 	$(CC) -c $(DBGCFLAGS) -o $@ $<
 
 $(OBJDIR)/error.o: $(SRCDIR)/error.c $(SRCDIR)/error.h
