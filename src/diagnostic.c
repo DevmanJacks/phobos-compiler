@@ -47,11 +47,18 @@ extern void diag_error(DiagnosticBag *diagnostics_bag, SourceFile *file, uint32_
     diagnostics_bag->error_count++;
 }
 
+#define TILDES "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+
 extern void diag_print_all(DiagnosticBag *diagnostics_bag)
 {
     for (int i = 0; i < diagnostics_bag->count; i++)
     {
-        fprintf(stderr, "%s\n", diags[i].message);
+        uint32_t line = line_number_of_offset(diags[i].file, diags[i].start);
+        uint32_t column = diags[i].start - diags[i].file->line_starts[line] + 1;
+        fprintf(stderr, "%s:%u:%u: \033[1;31m%s\033[0m: %s\n", diags[i].file->filename, line + 1, column, diags[i].severity == DIAG_ERROR ? "error" : "warning", diags[i].message);
+
+        write_source_line(diags[i].file, line + 1, stderr);
+        fprintf(stderr, "     %*s\033[1;31m%.*s\033[0m\n\n", column, "", diags[i].end - diags[i].start, TILDES);
     }
 }
 

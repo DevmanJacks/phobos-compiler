@@ -28,5 +28,5 @@ typedef struct source_file
 extern void add_line_start(SourceFile *source_file, uint32_t offset);
 extern SourceFile *create_source_file(char *filename);
 extern SourceFile *create_source_file_from_string(char *code);
-extern void parse_source_file(SourceFile *source_file);
-extern void scan_source_file(SourceFile *source_file);
+extern uint32_t line_number_of_offset(SourceFile *source_file, uint32_t offset);
+extern void write_source_line(SourceFile *source_file, uint32_t line_number, FILE *file);
