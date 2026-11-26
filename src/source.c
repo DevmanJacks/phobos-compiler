@@ -8,6 +8,19 @@
 #include "error.h"
 #include "source.h"
 
+#define INITIAL_LINE_STARTS_LENGTH 128
+
+extern void add_line_start(SourceFile *source_file, uint32_t offset)
+{
+    if (source_file->line_starts_count == source_file->line_starts_capacity)
+    {
+        fprintf(stderr, "FATAL: No more available line starts entry.");
+        exit(-1);
+    }
+
+    source_file->line_starts[source_file->line_starts_count++] = offset;
+}
+
 extern SourceFile *create_source_file(char *filename)
 {
     struct stat statbuf;
@@ -41,6 +54,16 @@ extern SourceFile *create_source_file(char *filename)
     source_file->filename = filename;
     source_file->code = code;
     source_file->length = bytes_read;
+
+    source_file->line_starts = malloc(sizeof(int) * INITIAL_LINE_STARTS_LENGTH);
+
+    if (!source_file->line_starts)
+        fatal_error("Unable to allocate memory for line starts.", EOUT_OF_MEMORY);
+    
+    source_file->line_starts_capacity = INITIAL_LINE_STARTS_LENGTH;
+    source_file->line_starts[0] = 0;
+    source_file->line_starts_count = 1;
+
     source_file->decls = NULL;
 
     return source_file;

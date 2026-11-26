@@ -40,12 +40,12 @@ void main(int argc, char **argv) {
             display_usage();
     }
 
-    DiagnosticBag diag;
-    diag_init(&diag);
+    DiagnosticBag diag_bag;
+    diag_init(&diag_bag);
 
     SourceFile *source_file = create_source_file(filename);
-    Scanner *scanner = create_scanner(source_file, &diag);
-    Parser *parser = create_parser(source_file, scanner, &diag);
+    Scanner *scanner = create_scanner(source_file, &diag_bag);
+    Parser *parser = create_parser(source_file, scanner, &diag_bag);
 
     if (scan_only)
     {
@@ -62,7 +62,20 @@ void main(int argc, char **argv) {
 
         if (parse_only)
         {
-            fprintf(stderr, "{ \"Declarations\": [\n");
+            fprintf(stderr, "{ \"Diagnostics\": [");
+
+            for (int i = 0; i < diag_bag.count; i++)
+            {
+                Diagnostic d = diag_bag.diags[i];
+
+                if (i > 0)
+                    fprintf(stderr, ",");
+
+                fprintf(stderr, "{ \"severity\": \"%s\", \"start\": %u, \"end\": %u, \"message\": \"%s\" }\n", d.severity == DIAG_ERROR ? "error" : "warning", d.start, d.end, d.message);
+            }
+
+            fprintf(stderr, "],");
+            fprintf(stderr, "\"Declarations\": [");
 
             for (AstNode *node = source_file->decls; node; node = node->next)
             {
@@ -74,6 +87,12 @@ void main(int argc, char **argv) {
             }
 
             fprintf(stderr, "]}");
+            exit(0);
         }
+
+        if (diag_bag.count > 0)
+            diag_print_all(&diag_bag);
+
     }
 }
+

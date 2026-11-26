@@ -301,28 +301,10 @@ extern void print_astnode(FILE *file, AstNode *node)
             break;
 
         case ASTNODE_FUNC_DECL:
-            fprintf(file, ", \"name\": ");
-            print_astnode(file, node->func_decl.name);
-            fprintf(file, ", \"params\": ");
-
-            if (node->func_decl.parameters)
-                print_astnode(file, node->func_decl.parameters);
-            else
-                fprintf(file, "<None>");
-
-            fprintf(file, ", \"return_type\": ");
-
-            if (node->func_decl.return_type)
-                print_astnode(file, node->func_decl.return_type);
-            else
-                fprintf(file, "<None>");
-
-            fprintf(file, ", \"statements\": ");
-
-            if (node->func_decl.statements)
-                print_astnode(file, node->func_decl.statements);
-            else
-                fprintf(file, "<None>");
+            json_node(file, "name", node->func_decl.name);
+            json_node_list(file, "parameters", node->func_decl.parameters);
+            json_node(file, "return_type", node->func_decl.return_type);
+            json_node(file, "statements", node->func_decl.statements);
             break;
 
         case ASTNODE_IDENTIFIER:
@@ -330,59 +312,37 @@ extern void print_astnode(FILE *file, AstNode *node)
             break;
 
         case ASTNODE_NUMERIC_LITERAL:
-            fprintf(file, ", \"value\": %ld ", node->token->integer_literal);
+            json_token(file, "value", node->token);
             break;
 
         case ASTNODE_PTR_TYPE:
-            fprintf(file, ", \"base type\": ");
-            print_astnode(file, node->ptr_type.base_type);
+            json_node(file, "base type", node->ptr_type.base_type);
             break;
 
         case ASTNODE_SELECTOR_EXPR:
-            fprintf(file, ", \"left\": ");
-            print_astnode(file, node->selector_expr.left);
-            fprintf(file, ", \"dot\": ");
-            print_token(file, node->selector_expr.dot);
-            fprintf(file, ", \"ident\": ");
-            print_token(file, node->selector_expr.ident);
+            json_node(file, "left", node->selector_expr.left);
+            json_token(file, "dot", node->selector_expr.dot);
+            json_token(file, "ident", node->selector_expr.ident);
             break;
         
         case ASTNODE_STRUCT_DECL:
-            fprintf(file, ", \"name\": ");
-            print_token(file, node->struct_decl.name);
-            fprintf(file, ", \"fields\": [");
-
-            for (AstNode *field = node->struct_decl.fields; field; field = field->next)
-            {
-                if (field != node->struct_decl.fields)
-                    fprintf(file, ", ");
-
-                print_astnode(file, field);
-            }
-
-            fprintf(file, "]");
+            json_token(file, "name", node->struct_decl.name);
+            json_node_list(file, "fields" ,node->struct_decl.fields);
             break;
 
         case ASTNODE_STRUCT_FIELD:
-            fprintf(file, ", \"name\": ");
-            print_token(file, node->struct_field.name);
-            fprintf(file, ", \"type\": ");
-            print_astnode(file, node->struct_field.type);
+            json_token(file, "name", node->struct_field.name);
+            json_node(file, "type", node->struct_field.type);
             break;
             
         case ASTNODE_VAR_DECL:
-            fprintf(file, ", \"ident\": ");
-            print_astnode(file, node->var_decl.ident);
+            json_node(file, "ident", node->var_decl.ident);
 
-            if (node->var_decl.declared_type) {
-                fprintf(file, ", \"declared_type\": ");
-                print_astnode(file, node->var_decl.declared_type);
-            }
+            if (node->var_decl.declared_type)
+                json_node(file, "declared_type", node->var_decl.declared_type);
 
-            if (node->var_decl.init_expr) {
-                fprintf(file, ", \"init_expr\": ");
-                print_astnode(file, node->var_decl.init_expr);
-            }
+            if (node->var_decl.init_expr)
+                json_node(file, "init_expr", node->var_decl.init_expr);
 
             break;
 

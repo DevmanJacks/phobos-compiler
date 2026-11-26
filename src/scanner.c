@@ -21,9 +21,7 @@ static inline char curr_char(Scanner *s)
 static inline void next_char(Scanner *s)
 {
     if (curr_char(s) == '\n')
-    {
-        // TODO: Update line starts array with current offset
-    }
+        add_line_start(s->source_file, s->offset + 1);
 
     if (s->offset < s->source_file->length)
         s->offset++;
