@@ -126,21 +126,19 @@ AstNode *create_const_decl_astnode(Token *const_keyword, AstNode *ident, AstNode
     return node;
 }
 
-AstNode *create_error_astnode(ErrorCode error_code, Token *token)
+extern AstNode *create_error_astnode(uint32_t start, uint32_t end)
 {
     AstNode *node = create_astnode(ASTNODE_ERROR);
-    node->error.code = error_code;
-    node->error.token = token;
+    node->start= start;
+    node->end = end;
     return node;
 }
 
-AstNode *create_func_decl_astnode(Token *func_keyword, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements)
+AstNode *create_func_decl_astnode(Token *func_keyword, AstNode *signature, AstNode *statements)
 {
     AstNode *node = create_astnode(ASTNODE_FUNC_DECL);
     node->func_decl.func_keyword = func_keyword;
-    node->func_decl.name = name;
-    node->func_decl.parameters = parameters;
-    node->func_decl.return_type = return_type;
+    node->func_decl.signature = signature;
     node->func_decl.statements = statements;
     return node;
 }
@@ -150,6 +148,15 @@ AstNode *create_func_param_astnode(Token *name, AstNode *type)
     AstNode *node = create_astnode(ASTNODE_FUNC_PARAM);
     node->func_param.name = name;
     node->func_param.type = type;
+    return node;
+}
+
+extern AstNode *create_func_signature(AstNode *name, AstNode *params, AstNode *return_type)
+{
+    AstNode *node = create_astnode(ASTNODE_FUNC_SIGNATURE);
+    node->func_signature.name = name;
+    node->func_signature.parameters = params;
+    node->func_signature.return_type = return_type;
     return node;
 }
 
@@ -301,14 +308,18 @@ extern void print_astnode(FILE *file, AstNode *node)
             break;
 
         case ASTNODE_FUNC_DECL:
-            json_node(file, "name", node->func_decl.name);
-            json_node_list(file, "parameters", node->func_decl.parameters);
-            json_node(file, "return_type", node->func_decl.return_type);
+            json_node(file, "signature", node->func_decl.signature);
             json_node(file, "statements", node->func_decl.statements);
             break;
 
+        case ASTNODE_FUNC_SIGNATURE:
+            json_node(file, "name", node->func_signature.name);
+            json_node_list(file, "parameters", node->func_signature.parameters);
+            json_node(file, "return_type", node->func_signature.return_type);
+            break;
+
         case ASTNODE_IDENTIFIER:
-            fprintf(file, ", \"name\": \"%s\" ", interned_string_value(node->token->ident));
+            json_token(file, "name", node->token);
             break;
 
         case ASTNODE_NUMERIC_LITERAL:

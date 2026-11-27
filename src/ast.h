@@ -5,30 +5,23 @@
 #include "token.h"
 
 typedef enum {
-    ASTNODE_ERROR,
-
-    /* Expressions */
     ASTNODE_BINARY_EXPR,
-    ASTNODE_IDENTIFIER,
-    ASTNODE_NUMERIC_LITERAL,
-    ASTNODE_SELECTOR_EXPR,
-
-    /* Declarations */
+    ASTNODE_BLOCK_STMT,
     ASTNODE_CONST_DECL,
+    ASTNODE_DEFER_STMT,
+    ASTNODE_ERROR,
     ASTNODE_FUNC_DECL,
+    ASTNODE_FUNC_SIGNATURE,
     ASTNODE_FUNC_PARAM,
+    ASTNODE_IDENTIFIER,
+    ASTNODE_IF_STMT,
+    ASTNODE_NUMERIC_LITERAL,
+    ASTNODE_PTR_TYPE,
+    ASTNODE_RETURN_STMT,
+    ASTNODE_SELECTOR_EXPR,
     ASTNODE_STRUCT_DECL,
     ASTNODE_STRUCT_FIELD,
-    ASTNODE_VAR_DECL,
-
-    /* Statements */
-    ASTNODE_BLOCK_STMT,
-    ASTNODE_DEFER_STMT,
-    ASTNODE_IF_STMT,
-    ASTNODE_RETURN_STMT,
-
-    /* Types */
-    ASTNODE_PTR_TYPE
+    ASTNODE_VAR_DECL
 } AstNodeType;
 
 typedef struct ast_node {
@@ -54,20 +47,19 @@ typedef struct ast_node {
             struct ast_node *init_expr;
         } const_decl;
         struct {
-            ErrorCode code;
-            Token *token;
-        } error;
-        struct {
             Token *func_keyword;
-            struct ast_node *name;
-            struct ast_node *parameters;
-            struct ast_node *return_type;
+            struct ast_node *signature;
             struct ast_node *statements;
         } func_decl;
         struct {
             Token *name;
             struct ast_node *type;
         } func_param;
+        struct {
+            struct ast_node *name;
+            struct ast_node *parameters;
+            struct ast_node *return_type;
+        } func_signature;
         struct {
             Token *ptr;
             struct ast_node *base_type;
@@ -105,6 +97,8 @@ typedef struct ast_node {
 extern uint32_t astnode_len(AstNode *node);
 extern uint32_t astnode_start(AstNode *node);
 
+extern AstNode *create_error_astnode(uint32_t start, uint32_t end);
+
 // Expressions
 extern AstNode *create_binary_expr_astnode(AstNode *left, Token *op, AstNode *right);
 extern AstNode *create_identifier_astnode(Token *t);
@@ -113,8 +107,9 @@ extern AstNode *create_selector_expr_astnode(AstNode *left, Token *dot, Token *i
 
 // Declarations
 extern AstNode *create_const_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
-extern AstNode *create_func_decl_astnode(Token *func, AstNode *name, AstNode *parameters, AstNode *return_type, AstNode *statements);
+extern AstNode *create_func_decl_astnode(Token *func_keyword, AstNode *signature, AstNode *statements);
 extern AstNode *create_func_param_astnode(Token *name, AstNode *type);
+extern AstNode *create_func_signature(AstNode *name, AstNode *params, AstNode *return_type);
 extern AstNode *create_struct_decl_astnode(Token *struct_keyword, Token *name, AstNode *fields, Token *rbrace);
 extern AstNode *create_struct_field_astnode(Token *name, AstNode *type);
 extern AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);

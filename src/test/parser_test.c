@@ -2,6 +2,7 @@
  * parser_test.c
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include <string.h>
 #include "parser_test.h"
 #include "../parser.c"

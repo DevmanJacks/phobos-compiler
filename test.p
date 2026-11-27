@@ -1,8 +1,8 @@
 
 interface AstNode
 {
-    Start() -> Int32
-    Length() -> Int32
+    Start() -> UInt32
+    End() -> UInt32
 }
 
 struct BinaryExpression
@@ -12,7 +12,7 @@ struct BinaryExpression
     Right: Expression
 }
 
-func BinaryExpression.Start() -> Int32
+func BinaryExpression.Start() -> UInt32
 {
     return Left.Start()
 }
