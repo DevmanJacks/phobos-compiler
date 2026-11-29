@@ -6,7 +6,8 @@ TSTSRCDIR = src/test
 OBJDIR = obj
 
 CC = cc
-DBGCFLAGS = -g -O0 -DDEBUG -std=c11 -Wswitch
+# Add -Wswitch or maybe just -Wall when more case entries are complete
+DBGCFLAGS = -g -O0 -DDEBUG -std=c11
 LFLAGS = 
 
 # Object files

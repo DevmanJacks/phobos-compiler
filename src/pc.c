@@ -86,7 +86,7 @@ void main(int argc, char **argv) {
                 fprintf(stderr, "\n");
             }
 
-            fprintf(stderr, "]}");
+            fprintf(stderr, "]}\n");
             exit(0);
         }
 

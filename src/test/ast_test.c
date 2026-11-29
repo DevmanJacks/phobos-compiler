@@ -79,7 +79,7 @@ static void test_create_var_decl_astnode() {
     AstNode *declared_type = create_identifier_astnode(create_token(TOKEN_IDENTIFIER, 7, 3));
     AstNode *init_expr = create_integer_literal_astnode(create_token(TOKEN_INTEGER_LITERAL, 13, 2));
 
-    AstNode *decl = create_var_decl_astnode(var, ident, declared_type, init_expr);
+    AstNode *decl = create_var_decl_astnode(0, 3, ident, declared_type, init_expr);
 
     if (!decl) {
         test_failed("create_var_decl_astnode()", "Unable to create AST node");
@@ -88,11 +88,6 @@ static void test_create_var_decl_astnode() {
 
     if (decl->type != ASTNODE_VAR_DECL) {
         test_failed("create_var_decl_astnode()", "Bad AST type - expected: %s, got: %s", astnode_type_string(ASTNODE_NUMERIC_LITERAL), astnode_type_string(decl->type));
-    }
-
-    if (decl->var_decl.var != var) {
-        test_failed("create_var_decl_astnode()", "Start of node not set or set incorrectly.");
-        return;
     }
 
     if (decl->var_decl.ident != ident) {

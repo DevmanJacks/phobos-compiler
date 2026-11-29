@@ -10,11 +10,13 @@ typedef enum {
     ASTNODE_CONST_DECL,
     ASTNODE_DEFER_STMT,
     ASTNODE_ERROR,
+    ASTNODE_FUNC_CALL,
     ASTNODE_FUNC_DECL,
     ASTNODE_FUNC_SIGNATURE,
     ASTNODE_FUNC_PARAM,
     ASTNODE_IDENTIFIER,
     ASTNODE_IF_STMT,
+    ASTNODE_INTERFACE_DECL,
     ASTNODE_NUMERIC_LITERAL,
     ASTNODE_PTR_TYPE,
     ASTNODE_RETURN_STMT,
@@ -36,23 +38,23 @@ typedef struct ast_node {
             struct ast_node *right;
         } binary_expr;
         struct {
-            Token *lbrace;
             struct ast_node *statements;
-            Token *rbrace;
         } block_stmt;
         struct {
-            Token *const_keyword;
             struct ast_node *ident;
             struct ast_node *declared_type;
             struct ast_node *init_expr;
         } const_decl;
         struct {
-            Token *func_keyword;
+            struct ast_node *name;
+            struct ast_node *args;
+        } func_call;
+        struct {
             struct ast_node *signature;
             struct ast_node *statements;
         } func_decl;
         struct {
-            Token *name;
+            struct ast_node *name;
             struct ast_node *type;
         } func_param;
         struct {
@@ -60,29 +62,33 @@ typedef struct ast_node {
             struct ast_node *parameters;
             struct ast_node *return_type;
         } func_signature;
+        InternedString identifier;
+        int64_t integer_literal;
+        struct {
+            Token *name;
+            struct ast_node *function_signatures;
+        } interface_decl;
         struct {
             Token *ptr;
             struct ast_node *base_type;
         } ptr_type;
         struct {
-            struct ast_node *left;  // Can be a simple ASTNODE_IDENTIFIER or another ASTNODE_SELECTOR_EXPR
-            Token *dot;
-            Token *ident;
+            struct ast_node *expr;
+        } return_stmt;
+        struct {
+            struct ast_node *left;
+            struct ast_node *right;
         } selector_expr;
         struct {
-            Token *struct_keyword;
             Token *name;
             struct ast_node *fields;
-            Token *rbrace;
         } struct_decl;
         struct
         {
             Token *name;
             struct ast_node *type;
         } struct_field;
-        Token *token;
         struct {
-            Token *var;
             struct ast_node *ident;
             struct ast_node *declared_type;
             struct ast_node *init_expr;
@@ -94,31 +100,31 @@ typedef struct ast_node {
 } AstNode;
 
 // Public functions
-extern uint32_t astnode_len(AstNode *node);
-extern uint32_t astnode_start(AstNode *node);
-
 extern AstNode *create_error_astnode(uint32_t start, uint32_t end);
 
 // Expressions
 extern AstNode *create_binary_expr_astnode(AstNode *left, Token *op, AstNode *right);
+extern AstNode *create_func_call_astnode(uint32_t start, uint32_t end, AstNode *func_name, AstNode *args);
 extern AstNode *create_identifier_astnode(Token *t);
 extern AstNode *create_integer_literal_astnode(Token *t);
-extern AstNode *create_selector_expr_astnode(AstNode *left, Token *dot, Token *ident);
+extern AstNode *create_selector_expr_astnode(uint32_t start, uint32_t end, AstNode *left, AstNode *right);
 
 // Declarations
-extern AstNode *create_const_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
-extern AstNode *create_func_decl_astnode(Token *func_keyword, AstNode *signature, AstNode *statements);
-extern AstNode *create_func_param_astnode(Token *name, AstNode *type);
-extern AstNode *create_func_signature(AstNode *name, AstNode *params, AstNode *return_type);
-extern AstNode *create_struct_decl_astnode(Token *struct_keyword, Token *name, AstNode *fields, Token *rbrace);
-extern AstNode *create_struct_field_astnode(Token *name, AstNode *type);
-extern AstNode *create_var_decl_astnode(Token *var, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
+extern AstNode *create_const_decl_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
+extern AstNode *create_func_decl_astnode(uint32_t start, uint32_t end, AstNode *signature, AstNode *statements);
+extern AstNode *create_func_param_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *type);
+extern AstNode *create_func_signature(uint32_t start, uint32_t end, AstNode *name, AstNode *params, AstNode *return_type);
+extern AstNode *create_interface_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *func_signatures);
+extern AstNode *create_struct_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *fields);
+extern AstNode *create_struct_field_astnode(uint32_t start, uint32_t end, Token *name, AstNode *type);
+extern AstNode *create_var_decl_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
 
 // Statements
-extern AstNode *create_block_stmt_astnode(Token *lbrace, AstNode *statements, Token *rbrace);
+extern AstNode *create_block_stmt_astnode(uint32_t start, uint32_t end, AstNode *statements);
 extern AstNode *create_defer_stmt_astnode();
+extern AstNode *create_return_stmt(uint32_t start, uint32_t end, AstNode *expr);
 
 // Types
-extern AstNode *create_ptr_type_astnode(Token *ptr, AstNode *base_type);
+extern AstNode *create_ptr_type_astnode(uint32_t start, uint32_t end, AstNode *base_type);
 
 extern void print_astnode(FILE *file, AstNode *node);
