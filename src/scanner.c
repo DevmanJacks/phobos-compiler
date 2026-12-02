@@ -109,6 +109,37 @@ static Token *single_or_double_char_2(Scanner *s, char first_next_char, TokenKin
     return s->current_token;
 }
 
+static Token *divide_or_line_comment(Scanner *s)
+{
+    int start = s->offset;
+    next_char(s);
+
+    if (curr_char(s) == '/')
+    {
+        next_char(s);
+
+        while (curr_char(s) != '\n' && curr_char(s) != '\0')
+            next_char(s);
+
+        if (curr_char(s) == '\n')
+        {
+            next_char(s);
+            s->current_token = next_token(s);
+        }
+        else
+            s->current_token = create_token(TOKEN_EOF, s->offset, s->offset + 1);
+    }
+    else if (curr_char(s) == '=')
+    {
+        next_char(s);
+        s->current_token = create_token(TOKEN_DIV_ASSIGN, start, s->offset);
+    }
+    else
+        s->current_token = create_token(TOKEN_DIV, start, s->offset);
+
+    return s->current_token;   
+}
+
 Token *next_token(Scanner *s)
 {
     skip_whitespace(s);
@@ -149,10 +180,11 @@ Token *next_token(Scanner *s)
         case '=': return single_or_double_char(s, '=', TOKEN_EQ, TOKEN_ASSIGN);
         case '+': return single_or_double_char(s, '=', TOKEN_ADD_ASSIGN, TOKEN_ADD);  
         case '*': return single_or_double_char(s, '=', TOKEN_MUL_ASSIGN, TOKEN_MUL);
-        case '/': return single_or_double_char(s, '=', TOKEN_DIV_ASSIGN, TOKEN_DIV);
         case '!': return single_or_double_char(s, '=', TOKEN_NOT_EQ, TOKEN_NOT);
 
         case '-': return single_or_double_char_2(s, '>', TOKEN_FUNC_RETURN, '=', TOKEN_SUB_ASSIGN, TOKEN_SUB);
+
+        case '/': return divide_or_line_comment(s);
     }
 
     // TODO: Need a better way of handling lexical errors

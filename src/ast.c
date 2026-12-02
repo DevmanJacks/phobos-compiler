@@ -263,6 +263,11 @@ extern void print_astnode(FILE *file, AstNode *node)
             json_node(file, "statements", node->func_decl.statements);
             break;
 
+        case ASTNODE_FUNC_PARAM:
+            json_node(file, "name", node->func_param.name);
+            json_node(file, "type", node->func_param.type);
+            break;
+            
         case ASTNODE_FUNC_SIGNATURE:
             json_node(file, "name", node->func_signature.name);
             json_node_list(file, "parameters", node->func_signature.parameters);

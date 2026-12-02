@@ -476,7 +476,8 @@ static AstNode *parse_func_signature(Parser *p)
     {
         AstNode *params = NULL;
         AstNode *last = NULL;
-
+        Token *rparen = NULL;
+        
         // We can either spedify parameter names and types or just types.  A type can be an identifier so we can start by parsing a type.
         while (token_is_type(p))
         {
@@ -485,7 +486,7 @@ static AstNode *parse_func_signature(Parser *p)
             uint32_t param_start = param_type->start;
             uint32_t param_end = param_type->end;
 
-            if (param_type->type == TOKEN_IDENTIFIER && match_token(p, TOKEN_COLON))
+            if (param_type->type == ASTNODE_IDENTIFIER && match_token(p, TOKEN_COLON))
             {
                 param_name = param_type;
                 param_type = parse_type(p);
@@ -502,12 +503,19 @@ static AstNode *parse_func_signature(Parser *p)
             last = param;
 
             TokenKind stop_tokens[2] = { TOKEN_COMMA, TOKEN_RPAREN };
-            expect_token_or_error_and_skip(p, stop_tokens, 2);
+            Token *stop_token = expect_token_or_error_and_skip(p, stop_tokens, 2);
+
+            if (stop_token->kind == TOKEN_RPAREN)
+                rparen = stop_token;
         }
 
-        Token *rparen = NULL;
-
-        if (expect_token(p, TOKEN_RPAREN, &rparen))
+        if (rparen == NULL && current_token_is_kind(p, TOKEN_RPAREN))
+        {
+            rparen = curr_token(p);
+            next_token(p->scanner);
+        }
+        
+        if (rparen->kind == TOKEN_RPAREN)
         {
             uint32_t end = rparen->end;
             AstNode *return_type = NULL;
