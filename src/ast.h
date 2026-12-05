@@ -9,6 +9,8 @@ typedef enum {
     ASTNODE_BLOCK_STMT,
     ASTNODE_CONST_DECL,
     ASTNODE_DEFER_STMT,
+    ASTNODE_ENUM_DECL,
+    ASTNODE_ENUM_ITEM,
     ASTNODE_ERROR,
     ASTNODE_FUNC_CALL,
     ASTNODE_FUNC_DECL,
@@ -45,6 +47,11 @@ typedef struct ast_node {
             struct ast_node *declared_type;
             struct ast_node *init_expr;
         } const_decl;
+        struct {
+            struct ast_node *name;
+            struct ast_node *expr;
+        } enum_item;
+        struct ast_node *enum_items;
         struct {
             struct ast_node *name;
             struct ast_node *args;
@@ -111,6 +118,8 @@ extern AstNode *create_selector_expr_astnode(uint32_t start, uint32_t end, AstNo
 
 // Declarations
 extern AstNode *create_const_decl_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
+extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, AstNode *enum_items);
+extern AstNode *create_enum_item_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *expr);
 extern AstNode *create_func_decl_astnode(uint32_t start, uint32_t end, AstNode *signature, AstNode *statements);
 extern AstNode *create_func_param_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *type);
 extern AstNode *create_func_signature(uint32_t start, uint32_t end, AstNode *name, AstNode *params, AstNode *return_type);

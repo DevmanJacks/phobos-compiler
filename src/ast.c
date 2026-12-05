@@ -10,6 +10,8 @@ char *astnode_type_string(AstNodeType type) {
     switch (type) {
         case ASTNODE_BINARY_EXPR: return "Binary Expression";
         case ASTNODE_BLOCK_STMT: return "Block Statement";
+        case ASTNODE_ENUM_DECL: return "Enum Declaration";
+        case ASTNODE_ENUM_ITEM: return "Enum Item";
         case ASTNODE_FUNC_CALL: return "Function Call";
         case ASTNODE_FUNC_DECL: return "Function Declaration";
         case ASTNODE_FUNC_PARAM: return "Function Parameter";
@@ -54,6 +56,21 @@ AstNode *create_const_decl_astnode(uint32_t start, uint32_t end, AstNode *ident,
     node->const_decl.ident = ident;
     node->const_decl.declared_type = declared_type;
     node->const_decl.init_expr = init_expr;
+    return node;
+}
+
+extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, AstNode *enum_items)
+{
+    AstNode *node = create_astnode(ASTNODE_ENUM_DECL, start, end);
+    node->enum_items = enum_items;
+    return node;
+}
+
+extern AstNode *create_enum_item_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *expr)
+{
+    AstNode *node = create_astnode(ASTNODE_ENUM_ITEM, start, end);
+    node->enum_item.name = name;
+    node->enum_item.expr = expr;
     return node;
 }
 

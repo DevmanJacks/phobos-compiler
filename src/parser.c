@@ -13,6 +13,7 @@
 static AstNode *parse_expr(Parser* p);
 static AstNode *parse_func_params(Parser *p);
 static AstNode *parse_func_signature(Parser *p);
+static AstNode *parse_identifier(Parser* p);
 static AstNode *parse_operand(Parser* p);
 static AstNode *parse_primary(Parser* p);
 static AstNode *parse_qualified_identifier(Parser* p);
@@ -143,6 +144,7 @@ static void skip_to_token(Parser *p, TokenKind *stop_tokens, int num_stop_tokens
 typedef enum
 {
     ERR_EXPECTED_DECL,
+    ERR_EXPECTED_ENUM,
     ERR_EXPECTED_FUNC,
     ERR_EXPECTED_IDENTIFIER,
     ERR_EXPECTED_INTERFACE,
@@ -158,6 +160,7 @@ typedef enum
 
 char *error_msg[] = {
     [ERR_EXPECTED_DECL] = "Expected 'func', 'interface', 'struct' or 'var'.",
+    [ERR_EXPECTED_ENUM] = "Expected 'enum'.",
     [ERR_EXPECTED_FUNC] = "Expected 'func'.",
     [ERR_EXPECTED_IDENTIFIER] = "Expected identifier.",
     [ERR_EXPECTED_INTERFACE] = "Expected 'interface'.",
@@ -199,7 +202,87 @@ AstNode* parse_binary_expr(Parser* p, unsigned int precidence_level)
     return expr;
 }
 
-static AstNode* parse_identifier(Parser* p)
+static AstNode *parse_enum_decl(Parser *p)
+{
+    uint32_t start = curr_token(p)->start;
+
+    if (!expect_token(p, TOKEN_ENUM, NULL))
+    {
+        // This should never happen
+        syntax_error(p, curr_token(p), ERR_EXPECTED_ENUM);
+        AstNode *node = create_error_astnode(curr_token(p)->start, curr_token(p)->end);
+        next_token(p->scanner);
+        return node;
+    }
+
+    Token *name;
+
+    if (expect_token(p, TOKEN_IDENTIFIER, &name))
+    {
+        if (expect_token(p, TOKEN_LBRACE, NULL))
+        {
+            AstNode *enum_items = NULL;
+            AstNode *last = NULL;
+            Token *rbrace = NULL;
+
+            while (current_token_is_kind(p, TOKEN_IDENTIFIER))
+            {
+                AstNode *enum_item_name = parse_identifier(p); 
+                AstNode *enum_item_expr = NULL;
+                uint32_t enum_item_end = enum_item_name->end;
+
+                if (match_token(p, TOKEN_ASSIGN))
+                {
+                    enum_item_expr = parse_expr(p);
+                    enum_item_end = enum_item_expr->end;
+                }
+
+                AstNode *enum_item = create_enum_item_astnode(enum_item_name->start, enum_item_end, enum_item_name, enum_item_expr);
+
+                if (enum_items)
+                    last->next = enum_item;
+                else
+                    enum_items = enum_item;
+
+                last = enum_item;
+
+                TokenKind stop_tokens[2] = { TOKEN_COMMA, TOKEN_RBRACE };
+                Token *stop_token = expect_token_or_error_and_skip(p, stop_tokens, 2);
+
+                if (stop_token->kind == TOKEN_RBRACE)
+                {
+                    rbrace = stop_token;
+                    break;
+                }
+            }
+
+            if (rbrace == NULL && current_token_is_kind(p, TOKEN_RBRACE))
+            {
+                rbrace = curr_token(p);
+                next_token(p->scanner);
+            }
+            
+            if (rbrace)
+                return create_enum_decl_astnode(start, rbrace->end, enum_items);
+
+            syntax_error(p, curr_token(p), ERR_EXPECTED_RBRACE);
+        }
+        else
+        {
+            syntax_error(p, curr_token(p), ERR_EXPECTED_NAME);
+        }
+    }
+    else
+    {
+        syntax_error(p, curr_token(p), ERR_EXPECTED_NAME);
+    }
+
+    AstNode *error = create_error_astnode(start, curr_token(p)->end);
+    next_token(p->scanner);
+    return error;
+}
+
+static AstNode *parse_identifier(Parser* p)
 {
     if (current_token_is_kind(p, TOKEN_IDENTIFIER))
     {
@@ -730,6 +813,7 @@ static bool token_is_decl(Parser *p)
 {
     switch (curr_token(p)->kind)
     {
+        case TOKEN_ENUM:
         case TOKEN_FUNC:
         case TOKEN_INTERFACE:
         case TOKEN_STRUCT:
@@ -753,6 +837,9 @@ static AstNode *parse_decl(Parser* p)
 
     switch (curr_token(p)->kind)
     {
+        case TOKEN_ENUM:
+            return parse_enum_decl(p);
+
         case TOKEN_FUNC:
             return parse_func_decl(p);
 
