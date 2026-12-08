@@ -20,6 +20,7 @@ static AstNode *parse_qualified_identifier(Parser* p);
 static AstNode *parse_statement(Parser *p);
 static AstNode *parse_type(Parser* p);
 static bool token_is_decl(Parser *p);
+static bool token_is_type(Parser *p);
 
 extern Parser *create_parser(SourceFile *source_file, Scanner *s, DiagnosticBag *diagnostic_bag)
 {
@@ -149,9 +150,11 @@ typedef enum
     ERR_EXPECTED_IDENTIFIER,
     ERR_EXPECTED_INTERFACE,
     ERR_EXPECTED_LBRACE,
+    ERR_EXPECTED_LBRACKET,
     ERR_EXPECTED_LPAREN,
     ERR_EXPECTED_NAME,
     ERR_EXPECTED_RBRACE,
+    ERR_EXPECTED_RBRACKET,
     ERR_EXPECTED_RETURN,
     ERR_EXPECTED_RPAREN,
     ERR_EXPECTED_STMT,
@@ -165,9 +168,11 @@ char *error_msg[] = {
     [ERR_EXPECTED_IDENTIFIER] = "Expected identifier.",
     [ERR_EXPECTED_INTERFACE] = "Expected 'interface'.",
     [ERR_EXPECTED_LBRACE] = "Expected '{'.}",
+    [ERR_EXPECTED_LBRACKET] = "Expected '['.",
     [ERR_EXPECTED_LPAREN] = "Expected '('.)",
     [ERR_EXPECTED_NAME] = "Expected name.",
     [ERR_EXPECTED_RBRACE] = "Expected '}'",
+    [ERR_EXPECTED_RBRACKET] = "Expected ']'.",
     [ERR_EXPECTED_RETURN] = "Expected 'return'.",
     [ERR_EXPECTED_RPAREN] = "Expeted ')'.",
     [ERR_EXPECTED_STMT] = "Expected '{' or 'return'.",
@@ -179,9 +184,33 @@ static void syntax_error(Parser *p, Token *token, ErrorCode error_code)
     diag_error(p->diagnostic_bag, p->source_file, token->start, token->end, error_msg[error_code]);
 }
 
-/* Expressions */
+static AstNode *parse_array_type(Parser *p)
+{
+    uint32_t start = curr_token(p)->start;
 
-AstNode* parse_binary_expr(Parser* p, unsigned int precidence_level)
+    if (!expect_token(p, TOKEN_LBRACKET, NULL))
+    {
+        // This should never happen
+        syntax_error(p, curr_token(p), ERR_EXPECTED_LBRACKET);
+    }
+
+    AstNode *array_length_expr = NULL;
+
+    if (!current_token_is_kind(p, TOKEN_RBRACKET))
+        array_length_expr = parse_expr(p);
+
+    if (expect_token(p, TOKEN_RBRACKET, NULL))
+    {
+        AstNode *base_type = parse_qualified_identifier(p);
+        return create_array_type_astnode(start, base_type->end, array_length_expr, base_type);
+    }
+    else
+    {
+        syntax_error(p, curr_token(p), ERR_EXPECTED_RBRACKET);
+    }
+}
+
+static AstNode *parse_binary_expr(Parser* p, unsigned int precidence_level)
 {
     AstNode* expr = parse_operand(p);
 
@@ -263,7 +292,7 @@ static AstNode *parse_enum_decl(Parser *p)
             }
             
             if (rbrace)
-                return create_enum_decl_astnode(start, rbrace->end, enum_items);
+                return create_enum_decl_astnode(start, rbrace->end, name, enum_items);
 
             syntax_error(p, curr_token(p), ERR_EXPECTED_RBRACE);
         }
@@ -501,11 +530,75 @@ static AstNode *parse_pointer(Parser *p)
     return create_ptr_type_astnode(start, parsed_type->end, parsed_type);
 }
 
+static AstNode *parse_tuple_type(Parser *p)
+{
+    uint32_t start = curr_token(p)->start;
+
+    if (!expect_token(p, TOKEN_LPAREN, NULL))
+    {
+        // This should never happen
+        syntax_error(p, curr_token(p), ERR_EXPECTED_LPAREN);
+    }
+
+    AstNode *elements = NULL;
+    AstNode *last = NULL;
+    Token *rparen = NULL;
+    
+    // We can either spedify element names and types or just types.  A type can be an identifier so we can start by parsing a type.
+    while (token_is_type(p))
+    {
+        AstNode *ident = NULL;
+        AstNode *element_type = parse_type(p);
+        uint32_t element_start = element_type->start;
+        uint32_t element_end = element_type->end;
+
+        if (element_type->type == ASTNODE_IDENTIFIER && match_token(p, TOKEN_COLON))
+        {
+            ident = element_type;
+            element_type = parse_type(p);
+            element_end = element_type->end;
+        }
+
+        AstNode *element = create_tuple_element_astnode(element_start, element_end, ident, element_type);
+
+        if (elements)
+            last->next = element;
+        else
+            elements = element;
+
+        last = element;
+
+
+        TokenKind stop_tokens[2] = { TOKEN_COMMA, TOKEN_RPAREN };
+        Token *stop_token = expect_token_or_error_and_skip(p, stop_tokens, 2);
+
+        if (stop_token->kind == TOKEN_RPAREN)
+        {
+            rparen = stop_token;
+            break;
+        }
+    }
+
+    if (rparen == NULL && current_token_is_kind(p, TOKEN_RPAREN))
+    {
+        rparen = curr_token(p);
+        next_token(p->scanner);
+    }
+    
+    if (rparen)
+        return create_tuple_type_astnode(start, rparen->end, elements);
+
+    syntax_error(p, curr_token(p), ERR_EXPECTED_RPAREN);
+    return create_error_astnode(start, curr_token(p)->start);
+}
+
 static bool token_is_type(Parser *p)
 {
     switch (curr_token(p)->kind)
     {
         case TOKEN_IDENTIFIER:
+        case TOKEN_LBRACKET:
+        case TOKEN_LPAREN:
         case TOKEN_PTR:
             return true;
 
@@ -520,6 +613,12 @@ static AstNode* parse_type(Parser* p)
     {
         case TOKEN_IDENTIFIER:
             return parse_identifier(p);
+
+        case TOKEN_LBRACKET:
+            return parse_array_type(p);
+
+        case TOKEN_LPAREN:
+            return parse_tuple_type(p);
 
         case TOKEN_PTR:
             return parse_pointer(p);

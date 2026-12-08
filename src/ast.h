@@ -5,6 +5,7 @@
 #include "token.h"
 
 typedef enum {
+    ASTNODE_ARRAY_TYPE,
     ASTNODE_BINARY_EXPR,
     ASTNODE_BLOCK_STMT,
     ASTNODE_CONST_DECL,
@@ -25,6 +26,8 @@ typedef enum {
     ASTNODE_SELECTOR_EXPR,
     ASTNODE_STRUCT_DECL,
     ASTNODE_STRUCT_FIELD,
+    ASTNODE_TUPLE_TYPE,
+    ASTNODE_TUPLE_ELEMENT,
     ASTNODE_VAR_DECL
 } AstNodeType;
 
@@ -34,6 +37,10 @@ typedef struct ast_node {
     uint32_t end;
 
     union {
+        struct {
+            struct ast_node *length_expr;
+            struct ast_node *base_type;
+        } array_type;
         struct {
             struct ast_node *left;
             Token *op;
@@ -51,7 +58,10 @@ typedef struct ast_node {
             struct ast_node *name;
             struct ast_node *expr;
         } enum_item;
-        struct ast_node *enum_items;
+        struct {
+            Token *name;
+            struct ast_node *enum_items;
+        } enum_decl;
         struct {
             struct ast_node *name;
             struct ast_node *args;
@@ -96,6 +106,13 @@ typedef struct ast_node {
             struct ast_node *type;
         } struct_field;
         struct {
+            struct ast_node *identifier;
+            struct ast_node *type;
+        } tuple_element;
+        struct {
+            struct ast_node *tuple_elements;
+        } tuple_type;
+        struct {
             struct ast_node *ident;
             struct ast_node *declared_type;
             struct ast_node *init_expr;
@@ -107,10 +124,9 @@ typedef struct ast_node {
 } AstNode;
 
 // Public functions
-extern AstNode *create_error_astnode(uint32_t start, uint32_t end);
-
-// Expressions
+extern AstNode *create_array_type_astnode(uint32_t start, uint32_t end, AstNode *length_expr, AstNode *base_type);
 extern AstNode *create_binary_expr_astnode(AstNode *left, Token *op, AstNode *right);
+extern AstNode *create_error_astnode(uint32_t start, uint32_t end);
 extern AstNode *create_func_call_astnode(uint32_t start, uint32_t end, AstNode *func_name, AstNode *args);
 extern AstNode *create_identifier_astnode(Token *t);
 extern AstNode *create_integer_literal_astnode(Token *t);
@@ -118,7 +134,7 @@ extern AstNode *create_selector_expr_astnode(uint32_t start, uint32_t end, AstNo
 
 // Declarations
 extern AstNode *create_const_decl_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
-extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, AstNode *enum_items);
+extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *enum_items);
 extern AstNode *create_enum_item_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *expr);
 extern AstNode *create_func_decl_astnode(uint32_t start, uint32_t end, AstNode *signature, AstNode *statements);
 extern AstNode *create_func_param_astnode(uint32_t start, uint32_t end, AstNode *name, AstNode *type);
@@ -126,6 +142,8 @@ extern AstNode *create_func_signature(uint32_t start, uint32_t end, AstNode *nam
 extern AstNode *create_interface_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *func_signatures);
 extern AstNode *create_struct_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *fields);
 extern AstNode *create_struct_field_astnode(uint32_t start, uint32_t end, Token *name, AstNode *type);
+extern AstNode *create_tuple_element_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *type);
+extern AstNode *create_tuple_type_astnode(uint32_t start, uint32_t end, AstNode *tuple_elements);
 extern AstNode *create_var_decl_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *declared_type, AstNode *init_expr);
 
 // Statements

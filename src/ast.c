@@ -8,6 +8,7 @@
 
 char *astnode_type_string(AstNodeType type) {
     switch (type) {
+        case ASTNODE_ARRAY_TYPE: return "Array";
         case ASTNODE_BINARY_EXPR: return "Binary Expression";
         case ASTNODE_BLOCK_STMT: return "Block Statement";
         case ASTNODE_ENUM_DECL: return "Enum Declaration";
@@ -24,6 +25,8 @@ char *astnode_type_string(AstNodeType type) {
         case ASTNODE_SELECTOR_EXPR: return "Selector Expression";
         case ASTNODE_STRUCT_DECL: return "Struct Declaration";
         case ASTNODE_STRUCT_FIELD: return "Struct Field";
+        case ASTNODE_TUPLE_ELEMENT: return "Tuple Element";
+        case ASTNODE_TUPLE_TYPE: return "Tuple";
         case ASTNODE_VAR_DECL: return "Variable Declaration";
 
         default: return "UNKNOWN";
@@ -44,6 +47,14 @@ static AstNode *create_astnode(AstNodeType type, uint32_t start, uint32_t end)
     return node;
 }
 
+extern AstNode *create_array_type_astnode(uint32_t start, uint32_t end, AstNode *length_expr, AstNode *base_type)
+{
+    AstNode *node = create_astnode(ASTNODE_ARRAY_TYPE, start, end);
+    node->array_type.length_expr = length_expr;
+    node->array_type.base_type = base_type;
+    return node;
+}
+
 extern AstNode *create_block_stmt_astnode(uint32_t start, uint32_t end, AstNode *statements)
 {
     AstNode *node = create_astnode(ASTNODE_BLOCK_STMT, start, end);
@@ -59,10 +70,11 @@ AstNode *create_const_decl_astnode(uint32_t start, uint32_t end, AstNode *ident,
     return node;
 }
 
-extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, AstNode *enum_items)
+extern AstNode *create_enum_decl_astnode(uint32_t start, uint32_t end, Token *name, AstNode *enum_items)
 {
     AstNode *node = create_astnode(ASTNODE_ENUM_DECL, start, end);
-    node->enum_items = enum_items;
+    node->enum_decl.name = name;
+    node->enum_decl.enum_items = enum_items;
     return node;
 }
 
@@ -156,6 +168,21 @@ extern AstNode *create_ptr_type_astnode(uint32_t start, uint32_t end, AstNode *b
 {
     AstNode *node = create_astnode(ASTNODE_PTR_TYPE, start, end);
     node->ptr_type.base_type = base_type;
+    return node;
+}
+
+extern AstNode *create_tuple_element_astnode(uint32_t start, uint32_t end, AstNode *ident, AstNode *type)
+{
+    AstNode *node = create_astnode(ASTNODE_TUPLE_ELEMENT, start, end);
+    node->tuple_element.identifier = ident;
+    node->tuple_element.type = type;
+    return node;
+}
+
+extern AstNode *create_tuple_type_astnode(uint32_t start, uint32_t end, AstNode *tuple_elements)
+{
+    AstNode *node = create_astnode(ASTNODE_TUPLE_TYPE, start, end);
+    node->tuple_type.tuple_elements = tuple_elements;
     return node;
 }
 
@@ -260,6 +287,11 @@ extern void print_astnode(FILE *file, AstNode *node)
 
     switch (node->type)
     {
+        case ASTNODE_ARRAY_TYPE:
+            json_node(file, "length", node->array_type.length_expr);
+            json_node(file, "base_type", node->array_type.base_type);
+            break;
+
         case ASTNODE_BINARY_EXPR:
             json_node(file, "left", node->binary_expr.left);
             json_token (file, "op", node->binary_expr.op);
@@ -268,6 +300,16 @@ extern void print_astnode(FILE *file, AstNode *node)
 
         case ASTNODE_BLOCK_STMT:
             json_node_list(file, "statements", node->block_stmt.statements);
+            break;
+
+        case ASTNODE_ENUM_DECL:
+            json_token(file, "name", node->enum_decl.name);
+            json_node_list(file, "items", node->enum_decl.enum_items);
+            break;
+
+        case ASTNODE_ENUM_ITEM:
+            json_node(file, "name", node->enum_item.name);
+            json_node(file, "expr", node->enum_item.expr);
             break;
 
         case ASTNODE_FUNC_CALL:
@@ -326,7 +368,16 @@ extern void print_astnode(FILE *file, AstNode *node)
             json_token(file, "name", node->struct_field.name);
             json_node(file, "type", node->struct_field.type);
             break;
-            
+        
+        case ASTNODE_TUPLE_ELEMENT:
+            json_node(file, "ident", node->tuple_element.identifier);
+            json_node(file, "type", node->tuple_element.type);
+            break;
+
+        case ASTNODE_TUPLE_TYPE:
+            json_node_list(file, "elements", node->tuple_type.tuple_elements);
+            break;
+
         case ASTNODE_VAR_DECL:
             json_node(file, "ident", node->var_decl.ident);
 
